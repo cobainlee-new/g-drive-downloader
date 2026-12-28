@@ -3,6 +3,8 @@
 An app for [AutoBleem 2](https://github.com/autobleem2) on the PlayStation Classic. It brings games, saves, covers and overlays
 from your own Google Drive straight to the console, over Wi-Fi. No PC, and no pulling out the USB stick.
 
+https://github.com/user-attachments/assets/cb347166-2d95-4539-b305-3738967d14e0
+
 ![The games list](docs/games.png)
 
 | | |
@@ -10,7 +12,7 @@ from your own Google Drive straight to the console, over Wi-Fi. No PC, and no pu
 | ![Main menu](docs/menu.png) | ![New cover](docs/cover.png) |
 | ![Memory card editor](docs/saves.png) | ![Overlays](docs/overlay.png) |
 
-*The games, covers and saves in these pictures are made up.*
+*The games, covers and saves in the video and the pictures are made up.*
 
 ## What it does
 
