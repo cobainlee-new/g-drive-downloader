@@ -34,8 +34,8 @@ You need AutoBleem 2 (made with alpha 1.1) with a working network connection.
 5. Start the app from the Apps tab.
 
 > [!WARNING]
-> Anyone who has the link can see the main folder and all in it. Keep nothing private there. Use it only for games you have the
-> right to.
+> Anyone who has the link can see the main folder and all in it, and Google may show them the e-mail address of your account too.
+> Keep nothing private there. Use it only for games you have the right to.
 
 How to lay out the folders, which files work and what to do when something goes wrong is in the
 [readme](app/g-drive-downloader/readme.txt).
