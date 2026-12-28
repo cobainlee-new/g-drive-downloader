@@ -58,6 +58,11 @@ docker run --rm -v "$PWD:/work" ghcr.io/autobleem2/autobleem-build:latest bash /
 The program is then `out/gdrive`; it goes to `app/g-drive-downloader/bin/gdrive`. The extension for the covers of the console's own
 games is built with `src/extension/build.sh`, the tests run with `src/test/run_test.sh`; both say at their top what they need.
 
+## Contributors
+
+- [Cobain Lee](https://github.com/cobainlee-new)
+- [Claude](https://github.com/claude), the AI by Anthropic
+
 ## License
 
 (C) 2026 Cobain Lee. GNU General Public License 3.0 or later, see [LICENSE](LICENSE).
