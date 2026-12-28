@@ -26,6 +26,7 @@ https://github.com/user-attachments/assets/696d4473-7d4d-4170-9899-7ef1d3b0a0af
 ## Install
 
 You need AutoBleem 2 (made with alpha 1.1) with a working network connection.
+If your Wi-Fi stick is a TP-Link TL-WN725N v2/v3 and does not connect, install [Wi-Fi Fix](https://github.com/cobainlee-new/wifi-fix) first.
 
 1. Download `g-drive-downloader-v1.0.zip` from [Releases](../../releases) and copy the folder in it into `Apps` on your AutoBleem
    USB stick.
