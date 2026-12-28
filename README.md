@@ -19,7 +19,8 @@ https://github.com/user-attachments/assets/696d4473-7d4d-4170-9899-7ef1d3b0a0af
 - **Games**: downloads one or many to the USB stick. A download that was cut off goes on from there. Renames mods.
 - **Memory Cards**: copies single saves, or replaces a whole card. The last change can be undone.
 - **Covers**: from your Drive or from AutoBleem's database, also for the console's own 20 games.
-- **Overlays**: puts a frame around a game. **This needs our emulator pcsx-reframed**, a fork of
+- **Overlays**: puts a frame around a game. **This needs our emulator
+  [pcsx-reframed](https://github.com/cobainlee-new/pcsx-reframed)**, a fork of
   [pcsx-abnxt](https://github.com/autobleem2/pcsx-abnxt). All the rest works without it.
 
 ## Install
