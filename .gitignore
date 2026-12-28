@@ -1,0 +1,4 @@
+out/
+app/g-drive-downloader/bin/
+app/g-drive-downloader/extension/bin/
+*.zip

@@ -1,0 +1,40 @@
+<!doctype html><meta charset=utf-8>
+<style>
+@font-face{font-family:ui;src:url("FONT")}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1280px;height:720px;overflow:hidden;background:#0a1226;font-family:ui;color:#e6ecf8}
+body>*{position:absolute}
+.band{left:0;top:0;width:1280px;height:104px;background:#13204a}.rule{left:0;top:104px;width:1280px;height:3px;background:#00c8ff}
+h1{left:64px;top:18px;font-size:36px;font-weight:400;line-height:44px;color:#00c8ff}
+.sub{top:70px;font-size:17px;line-height:22px;color:#8a9cc4}
+.c{top:176px;width:222px;height:340px;border-radius:34px;background:#000;box-shadow:0 10px 26px #0008}
+.c .l{position:absolute;inset:3px;border-radius:31px;background:linear-gradient(#e9eef8,#8f9bb3)}
+.c .i{position:absolute;inset:5px;border-radius:29px;overflow:hidden;background:radial-gradient(ellipse 170px 210px at 50% 41%,#14b3a6 0,#0b7480 34%,#0a3d52 66%,#061a2b 100%)}
+.c .r{position:absolute;left:50%;top:156px;border:1.6px solid #fff;border-radius:50%;opacity:.13;transform:translate(-50%,-50%)}
+.c .d{position:absolute;left:0;right:0;bottom:0;height:135px;background:linear-gradient(#03121d00,#03121db8 40%,#03121de6)}
+.c .e{position:absolute;left:0;right:0;top:20px;height:222px;display:flex;align-items:center;justify-content:center}
+.c img{filter:drop-shadow(0 7px 7px #02141e99)}
+.c b{position:absolute;left:0;right:0;bottom:26px;text-align:center;font:700 24px/40px Bahnschrift;letter-spacing:.5px;
+ background:linear-gradient(#fff 15%,#e2fbff 50%,#8fdfe8 90%);-webkit-background-clip:text;color:transparent}
+.c .o{position:absolute;inset:0;border-radius:34px;background:#0a1226;opacity:.36}
+.c.on{transform:scale(1.08);box-shadow:0 0 0 5px #00c8ff,0 0 44px 6px #00c8ff80}.c.on .o{display:none}
+.say{left:0;width:1280px;top:580px;text-align:center;font-size:23px;line-height:30px}
+.h{top:668px;height:30px;font-size:17px;line-height:26px;color:#8a9cc4;padding-left:41px}
+.h svg{position:absolute;left:0;top:0}
+</style>
+<body data-sel=0>
+<div class=band></div><div class=rule></div><h1>G-Drive Downloader</h1>
+<div class=sub style="left:66px">Games, memory cards, covers and overlays from your Google Drive &nbsp;-&nbsp; by Cobain Lee</div>
+<div class=sub style="right:66px">v1.0</div>
+<div class=c style="left:53px"><div class=l></div><div class=i><div class=r style="width:240px;height:240px"></div><div class=r style="width:300px;height:300px"></div><div class=r style="width:360px;height:360px"></div><div class=d></div><div class=e><img src="HERE/games.png" width=200 height=200></div><b>GAMES</b></div><div class=o></div></div>
+<div class=c style="left:291px"><div class=l></div><div class=i><div class=r style="width:240px;height:240px"></div><div class=r style="width:300px;height:300px"></div><div class=r style="width:360px;height:360px"></div><div class=d></div><div class=e><img src="HERE/cards.png" width=174 height=174></div><b>MEMORY CARDS</b></div><div class=o></div></div>
+<div class=c style="left:529px"><div class=l></div><div class=i><div class=r style="width:240px;height:240px"></div><div class=r style="width:300px;height:300px"></div><div class=r style="width:360px;height:360px"></div><div class=d></div><div class=e><img src="HERE/covers.png" width=154 height=154></div><b>COVERS</b></div><div class=o></div></div>
+<div class=c style="left:767px"><div class=l></div><div class=i><div class=r style="width:240px;height:240px"></div><div class=r style="width:300px;height:300px"></div><div class=r style="width:360px;height:360px"></div><div class=d></div><div class=e><img src="HERE/overlays.png" width=184 height=184></div><b>OVERLAYS</b></div><div class=o></div></div>
+<div class=c style="left:1005px"><div class=l></div><div class=i><div class=r style="width:240px;height:240px"></div><div class=r style="width:300px;height:300px"></div><div class=r style="width:360px;height:360px"></div><div class=d></div><div class=e><img src="HERE/gear.png" width=170 height=170></div><b>SETTINGS</b></div><div class=o></div></div>
+<div class=say></div>
+<div class=h style="left:64px"><svg width=30 height=30><circle cx=15 cy=15 r=15 fill="#2a3a66"/><path d="M9 9L21 21M9 21L21 9" stroke="#8fb8ff" stroke-width=3 /></svg>Select</div>
+<div class=h style="left:186px"><svg width=30 height=30><circle cx=15 cy=15 r=15 fill="#2a3a66"/><circle cx=15 cy=15 r=6.5 fill=none stroke="#ff7a7a" stroke-width=3 /></svg>Exit</div>
+<script>
+var n=+document.body.dataset.sel;document.querySelectorAll('.c')[n].classList.add('on');
+document.querySelector('.say').textContent=['Download games to your USB stick','Copy saves or whole memory cards','Give your games new covers','Put a frame around your games','Choose your Google Drive folders'][n];
+</script>
