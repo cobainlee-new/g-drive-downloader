@@ -12,6 +12,8 @@
 #include "drive.h"
 #include "drivelists.h"
 #include "usbgames.h"
+#include "pictures.h"
+#include "preview.h"
 #include <dirent.h>
 #include <errno.h>
 #include <stdlib.h>
@@ -51,6 +53,7 @@ static void remove_stage(const char *dir)
 /* ------------------------------------------------------------------------------------------------ a download */
 static struct {
 	char title[300], file[300], state[80];
+	int row;			/* the game of Google Drive */
 	int game, games, disc, files;	/* "game 1 of 3", "file 1 of 2" */
 	char part[1000];
 	double done, total;		/* of the file; total 0 = not known */
@@ -115,30 +118,31 @@ static void log_speed(void)
 static void draw_download(void)
 {
 	char a[40], b[40], text[360];
-	const int x = 140, w = W - 280;
+	const int x = 80, w = SIDE_X - 16 - 32 - x, bar = 402;
 	Uint32 now = SDL_GetTicks();
 
 	update_progress();
 	draw_header();
-	fill(x - 40, 180, w + 80, 380, C_PANEL, 255);
 	if (dl.games > 1)
 		snprintf(text, sizeof(text), "Downloading  -  game %d of %d", dl.game, dl.games);
 	else
 		snprintf(text, sizeof(text), "Downloading");
-	draw_text(text, 22, x, 206, C_DIM, 0);
-	draw_text_slide(dl.title, 38, x, 240, w, C_TEXT, 0);
+	draw_text(text, 32, 64, 122, C_TEXT, 0);
+	fill(48, 170, SIDE_X - 16 - 48, LS_VISIBLE * 52 + 12, C_PANEL, 255);
+	preview_draw(dl.row);		/* where it is beside the list */
+	draw_text_slide(dl.title, 38, x, 276, w, C_TEXT, 0);
 	if (dl.files > 1)
 		snprintf(text, sizeof(text), "File %d of %d:  %s", dl.disc, dl.files, dl.file);
 	else
 		snprintf(text, sizeof(text), "%s", dl.file);
-	draw_text_slide(text, 24, x, 304, w, C_DIM, 0);
-	fill(x, 366, w, 26, 0xffffff, 25);
+	draw_text_slide(text, 24, x, 340, w, C_DIM, 0);
+	fill(x, bar, w, 26, 0xffffff, 25);
 	if (dl.total > 0) {
 		double f = dl.done / dl.total;
-		fill(x, 366, (int)(w * (f > 1 ? 1 : f)), 26, C_ACCENT, 255);
+		fill(x, bar, (int)(w * (f > 1 ? 1 : f)), 26, C_ACCENT, 255);
 	} else if (dl.running && dl.done > 0) {		/* no size known: a light going round */
 		int at = (int)(now / 3 % (Uint32)(w - 160));
-		fill(x + at, 366, 160, 26, C_ACCENT, 255);
+		fill(x + at, bar, 160, 26, C_ACCENT, 255);
 	}
 	size_text(dl.done, a, sizeof(a));
 	if (dl.total > 0) {
@@ -148,9 +152,9 @@ static void draw_download(void)
 	} else {
 		snprintf(text, sizeof(text), "%s", dl.done > 0 ? a : "");
 	}
-	draw_text(text, 28, x, 408, C_TEXT, 0);
+	draw_text(text, 28, x, 444, C_TEXT, 0);
 	if (dl.state[0]) {
-		draw_text(dl.state, 28, x, 480, C_WARN, 0);
+		draw_text(dl.state, 28, x, 516, C_WARN, 0);
 	} else if (dl.speed > 1) {
 		int left = dl.total > dl.done ? (int)((dl.total - dl.done) / dl.speed) : -1;
 		if (dl.speed >= MB)
@@ -163,7 +167,7 @@ static void draw_download(void)
 			snprintf(text, sizeof(text), "%s   -   less than a minute left", a);
 		else
 			snprintf(text, sizeof(text), "%s", a);
-		draw_text(text, 28, x, 480, C_DIM, 0);
+		draw_text(text, 28, x, 516, C_DIM, 0);
 	}
 	draw_hints("O:Stop");
 }
@@ -175,6 +179,7 @@ static int download_frame(void)
 {
 	static const char *choices[] = { "Keep downloading", "Stop - continue from here another time",
 					 "Stop and delete what arrived" };
+	preview_step(dl.row, 0);	/* the number of the disc comes with the game itself */
 	draw_download();
 	present();
 	ui_busy();
@@ -278,13 +283,6 @@ static int download_file(int game, int file, const char *target, char *why, size
 					return D_STOPPED;
 		}
 	}
-}
-
-static void target_folder(int game, char *out, size_t n)
-{
-	char name[300];
-	dgame_folder_name(dgame_title(game), name, sizeof(name));
-	snprintf(out, n, "%s/%s", games_dir, name);
 }
 
 static int has_ext(const char *name, const char *ext)
@@ -403,10 +401,11 @@ static int download_game(int game, int number, int of, char *why, size_t why_n)
 
 	memset(&dl, 0, sizeof(dl));
 	snprintf(dl.title, sizeof(dl.title), "%s", dgame_title(game));
+	dl.row = game;
 	dl.game = number;
 	dl.games = of;
 	dl.files = n;
-	snprintf(stage, sizeof(stage), "%s/%s", work_dir, dgame_file_id(game, 0));
+	game_stage(game, stage, sizeof(stage));
 	mkdir(work_dir, 0755);
 	mkdir(stage, 0755);
 	logmsg("downloading %s (%d files)", dl.title, n);
@@ -435,7 +434,7 @@ static int download_game(int game, int number, int of, char *why, size_t why_n)
 	draw_download();
 	present();
 	sync();
-	target_folder(game, dest, sizeof(dest));
+	game_target(game, dest, sizeof(dest));
 	mkdir(games_dir, 0755);
 	if (rename(stage, dest) != 0) {
 		logmsg("cannot move %s to %s: %s", stage, dest, strerror(errno));
@@ -529,7 +528,7 @@ static void find_groups(void)
 	int i, n = dgames_count();
 
 	for (i = 0; i < n; i++) {
-		target_folder(i, path, sizeof(path));
+		game_target(i, path, sizeof(path));
 		group[i] = is_dir(path) ? G_THERE : G_DRIVE;
 	}
 	while (d && (e = readdir(d)) != NULL)
@@ -564,10 +563,9 @@ static void make_rows(int *sel)
 	for (at = 0; at < nrows; at++) {
 		char dest[720], now[300];
 		struct row *r = &rows[at];
-		int discs;
 		i = row_game[at];
 		memset(r, 0, sizeof(*r));
-		r->columns = COLUMNS_KIND;
+		r->columns = COLUMNS;
 		r->group = i < 0 ? G_CONSOLE : group[i];
 		if (i < 0) {
 			snprintf(r->left, sizeof(r->left), "%s", console_title(-1 - i));
@@ -578,13 +576,8 @@ static void make_rows(int *sel)
 			r->hints = marks ? hints_there_marked : hints_there;
 			continue;
 		}
-		discs = dgame_discs(i);
 		snprintf(r->left, sizeof(r->left), "%s", dgame_title(i));
-		if (discs > 1)
-			snprintf(r->right, sizeof(r->right), "%s, %d discs", dgame_kind(i), discs);
-		else
-			snprintf(r->right, sizeof(r->right), "%s", dgame_kind(i));
-		target_folder(i, dest, sizeof(dest));
+		game_target(i, dest, sizeof(dest));
 		r->color = C_TEXT;
 		if (group[i] == G_THERE) {
 			snprintf(r->place, sizeof(r->place), "USB");
@@ -616,7 +609,7 @@ static void rename_game(int game)
 	size_t l;
 	int done, why;
 
-	target_folder(game, dest, sizeof(dest));
+	game_target(game, dest, sizeof(dest));
 	if (!folder_title(dest, now, sizeof(now)))
 		return;
 	snprintf(name, sizeof(name), "%s", dgame_title(game));
@@ -667,6 +660,21 @@ static void new_list(void)
 	nrows = 0;
 }
 
+/* the cover of the game the list stands on (preview.h) */
+static void tick_games(void)
+{
+	if (ls_n > 0)
+		preview_step(row_game[ls_sel], 1);
+}
+
+static void side_games(void)
+{
+	if (ls_n > 0)
+		preview_draw(row_game[ls_sel]);
+	else
+		preview_nothing();
+}
+
 void screen_games(void)
 {
 	static int sel, number = -1;	/* the list as it was left */
@@ -677,6 +685,7 @@ void screen_games(void)
 		screen_back(&under);
 		return;
 	}
+	preview_open();
 	while (!quit_requested) {
 		char title[300], name[80], builtin[40] = "";
 		int i, n = dgames_count(), own = console_titles(root_dir), marks = 0, button, choice;
@@ -692,23 +701,26 @@ void screen_games(void)
 		make_rows(&sel);
 		for (i = 0; i < n; i++)
 			marks += marked[i];
-		fit_text(dgames_name()[0] ? dgames_name() : "Google Drive", 32, own ? 560 : 640, name, sizeof(name), 0);
+		fit_text(dgames_name()[0] ? dgames_name() : "Google Drive", 32, own ? 260 : 380, name, sizeof(name), 0);
 		if (own)
 			snprintf(builtin, sizeof(builtin), ", %d in the console", own);
 		if (marks)
 			snprintf(title, sizeof(title), "%s  -  %d marked", name, marks);
 		else
 			snprintf(title, sizeof(title), "%s  -  %d %s%s", name, n, n == 1 ? "game" : "games", builtin);
-		plain_list();
+		side_list(side_games, tick_games);
 		choice = list_screen(title, rows, nrows, sel,
 				     nrows == 0 ? hints_there : marks ? hints_marked : hints,
 				     "No PlayStation games in the folder", &button);
 		sel = choice < 0 ? ls_sel : choice;	/* the next time it opens here */
+		if (button != BN_SQUARE && button != BN_SELECT)
+			preview_stop();
 		if (choice < 0)
 			break;
 		ls_keep_top = 1;
 		if (button == BN_START) {
-			list_ready(F_GAMES, 1);
+			if (list_ready(F_GAMES, 1))
+				preview_read_again();
 		} else if (button == BN_TRIANGLE) {
 			if (nrows > 0 && (rows[choice].hints == hints_rename || rows[choice].hints == hints_rename_marked))
 				rename_game(row_game[choice]);
@@ -727,5 +739,6 @@ void screen_games(void)
 		}
 		ls_keep_top = 1;
 	}
+	preview_close();
 	screen_back(&under);
 }

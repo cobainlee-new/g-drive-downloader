@@ -75,6 +75,44 @@ string firstDisc(const string &discs) {
     return name;
 }
 
+// a scanned game's folder; false: its Game.ini names no disc
+bool readGame(const string &dir, map<string, string> &ini, Game &g) {
+    const string base = firstDisc(ini["discs"]);
+    g.folder = dir;
+    g.name = dir.substr(dir.rfind('/') + 1);
+    g.stem = dir + "/" + base;
+    g.title = trim(ini["title"]);
+    g.serial = trim(ini["serial"]);
+    g.thumbnail = trim(ini["cached_cover_path"]);
+    if (g.title.empty())
+        g.title = g.name;
+    return !base.empty() && base.find('/') == string::npos;
+}
+Game consoleGame(const ConsoleGame &c, const string &gaadata, const string &coversDir) {
+    const string number = to_string(c.id);
+    Game g;
+    g.console = c.id;
+    g.title = c.title.empty() ? "Console game " + number : c.title;
+    g.serial = c.serials[0];
+    g.folder = gaadata + "/" + number;
+    g.thumbnail = g.folder + "/" + g.serial + ".png";
+    g.stem = coversDir + "/" + g.serial;
+    return g;
+}
+bool hasSerial(const ConsoleGame &c) {
+    return !c.serials.empty() && !c.serials[0].empty() && c.serials[0].find('/') == string::npos;
+}
+string coverOf(const Game &g) { // its cover file
+    for (const char *ext : Extensions)
+        if (isFile(g.stem + ext))
+            return g.stem + ext;
+    return "";
+}
+string shownOf(const Game &g) {
+    const string own = coverOf(g);
+    return !own.empty() ? own : !g.thumbnail.empty() && isFile(g.thumbnail) ? g.thumbnail : "";
+}
+
 void walk(const string &dir, int depth) {
     vector<string> inside;
     if (DIR *d = opendir(dir.c_str())) {
@@ -87,19 +125,10 @@ void walk(const string &dir, int depth) {
     const auto it = find_if(inside.begin(), inside.end(), [](const string &n) { return lower(n) == "game.ini"; });
     if (depth > 0 && it != inside.end() && readIni(dir + "/" + *it, ini)) {
         Game g;
-        g.folder = dir;
-        const string base = firstDisc(ini["discs"]);
-        g.name = dir.substr(dir.rfind('/') + 1);
-        g.stem = dir + "/" + base;
-        g.title = trim(ini["title"]);
-        g.serial = trim(ini["serial"]);
-        g.thumbnail = trim(ini["cached_cover_path"]);
-        if (g.title.empty())
-            g.title = g.name;
-        if (base.empty() || base.find('/') != string::npos)
-            unscanned++;
-        else
+        if (readGame(dir, ini, g))
             games.push_back(g);
+        else
+            unscanned++;
         return;
     }
     if (depth >= 8)
@@ -298,19 +327,12 @@ int games_read(const char *games_dir) {
 }
 int games_add_console(const char *root, const char *gaadata, const char *covers_dir) {
     for (const ConsoleGame &c : console_games(root)) {
-        if (c.serials.empty() || c.serials[0].empty() || c.serials[0].find('/') != string::npos)
+        if (!hasSerial(c))
             continue;
-        const string number = to_string(c.id);
-        Game g;
-        g.console = c.id;
-        g.title = c.title.empty() ? "Console game " + number : c.title;
-        g.serial = c.serials[0];
-        g.folder = string(gaadata) + "/" + number;
-        g.thumbnail = g.folder + "/" + g.serial + ".png";
-        g.stem = string(covers_dir) + "/" + g.serial;
+        Game g = consoleGame(c, gaadata, covers_dir);
         g.name = plainName(g.title);
         if (g.name.empty())
-            g.name = "Console game " + number;
+            g.name = "Console game " + to_string(c.id);
         games.push_back(g);
     }
     sortGames();
@@ -366,20 +388,40 @@ int folder_rename(const char *root, const char *folder, const char *title) {
     sync();
     return listed ? 1 : 2;
 }
-static vector<string> consoleTitles;
+static vector<ConsoleGame> consoleGames;
 int console_titles(const char *root) {
     static bool there = false;
     if (!there) {
         there = true;
-        for (const ConsoleGame &c : console_games(root))
-            consoleTitles.push_back(c.title.empty() ? "Console game " + to_string(c.id) : c.title);
-        sort(consoleTitles.begin(), consoleTitles.end(),
-             [](const string &a, const string &b) { return strcasecmp(a.c_str(), b.c_str()) < 0; });
+        consoleGames = console_games(root);
+        for (ConsoleGame &c : consoleGames)
+            if (c.title.empty())
+                c.title = "Console game " + to_string(c.id);
+        sort(consoleGames.begin(), consoleGames.end(),
+             [](const ConsoleGame &a, const ConsoleGame &b) { return strcasecmp(a.title.c_str(), b.title.c_str()) < 0; });
     }
-    return static_cast<int>(consoleTitles.size());
+    return static_cast<int>(consoleGames.size());
 }
 const char *console_title(int i) {
-    return i >= 0 && i < static_cast<int>(consoleTitles.size()) ? consoleTitles[static_cast<size_t>(i)].c_str() : "";
+    return i >= 0 && i < static_cast<int>(consoleGames.size()) ? consoleGames[static_cast<size_t>(i)].title.c_str() : "";
+}
+static int tellShown(const Game &g, char *path, int size, char *serial, int serial_size) {
+    snprintf(path, static_cast<size_t>(size), "%s", shownOf(g).c_str());
+    snprintf(serial, static_cast<size_t>(serial_size), "%s", g.serial.c_str());
+    return 1;
+}
+int folder_shown(const char *folder, char *path, int size, char *serial, int serial_size) {
+    map<string, string> ini;
+    const string file = iniOf(folder);
+    Game g;
+    path[0] = serial[0] = 0;
+    return !file.empty() && readIni(file, ini) && readGame(folder, ini, g) ? tellShown(g, path, size, serial, serial_size) : 0;
+}
+int console_shown(int i, const char *gaadata, const char *covers_dir, char *path, int size, char *serial, int serial_size) {
+    path[0] = serial[0] = 0;
+    if (i < 0 || i >= static_cast<int>(consoleGames.size()) || !hasSerial(consoleGames[static_cast<size_t>(i)]))
+        return 0;
+    return tellShown(consoleGame(consoleGames[static_cast<size_t>(i)], gaadata, covers_dir), path, size, serial, serial_size);
 }
 int games_count(void) {
     return static_cast<int>(games.size());
@@ -406,15 +448,8 @@ const char *game_serial(int i) {
 
 int game_cover(int i, char *path, int size) {
     const Game *g = gameAt(i);
-    for (const char *ext : Extensions) {
-        const string file = g ? g->stem + ext : "";
-        if (g && isFile(file)) {
-            snprintf(path, static_cast<size_t>(size), "%s", file.c_str());
-            return 1;
-        }
-    }
-    path[0] = 0;
-    return 0;
+    snprintf(path, static_cast<size_t>(size), "%s", g ? coverOf(*g).c_str() : "");
+    return path[0] != 0;
 }
 
 int game_no_cover(int i) {
@@ -423,13 +458,9 @@ int game_no_cover(int i) {
 }
 
 int game_shown(int i, char *path, int size) {
-    if (game_cover(i, path, size))
-        return 1;
     const Game *g = gameAt(i);
-    if (!g || g->thumbnail.empty() || !isFile(g->thumbnail))
-        return 0;
-    snprintf(path, static_cast<size_t>(size), "%s", g->thumbnail.c_str());
-    return 1;
+    snprintf(path, static_cast<size_t>(size), "%s", g ? shownOf(*g).c_str() : "");
+    return path[0] != 0;
 }
 
 int game_set_cover(int i, const char *picture, int kind) {

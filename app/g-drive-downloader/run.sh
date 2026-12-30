@@ -23,7 +23,7 @@ keep_log() {
 keep_log "$AB_APP_DIR/last-run.prev.txt"	# of an older copy of this App
 keep_log "$LOG"
 exec >"$LOG" 2>&1
-echo "G-Drive Downloader 1.0 - $(date)"
+echo "G-Drive Downloader 1.1 - $(date)"
 
 # the covers of the console's own games: AutoBleem's start has seen to them, unless it could not load the extension
 [ -d "$AB_APP_DIR/console-covers" ] && sh "$AB_APP_DIR/console-covers.sh"

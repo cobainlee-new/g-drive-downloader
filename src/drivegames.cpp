@@ -316,6 +316,25 @@ const char *dgame_kind(int game) {
         c = static_cast<char>(toupper(static_cast<unsigned char>(c)));
     return kind.c_str();
 }
+int dgame_disc_file(int game) {
+    static const regex track(R"re((track|faixa)[\s._-]*([0-9]+))re", regex::icase);
+    const Game *g = gameAt(game);
+    int first = -1, lowest = 0;
+    for (size_t i = 0; g && i < g->files.size() && g->files[i].disc == g->files[0].disc; i++) { // (they are by disc)
+        const GameFile &f = g->files[i];
+        smatch m;
+        if (wholeRank(f.ext) > 0 || f.ext == "ecm")
+            return -1;
+        if (!isTrack(f.ext))
+            continue;
+        const int number = regex_search(f.entry.name, m, track) ? atoi(m[2].str().c_str()) : 0;
+        if (first < 0 || number < lowest) {
+            first = static_cast<int>(i);
+            lowest = number;
+        }
+    }
+    return first;
+}
 int dgame_packed(int game) {
     const Game *g = gameAt(game);
     return g && any_of(g->files.begin(), g->files.end(), [](const GameFile &f) { return wholeRank(f.ext) > 2; });

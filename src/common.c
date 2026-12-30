@@ -12,6 +12,7 @@
 #include <signal.h>
 #include <unistd.h>
 #include <sys/prctl.h>
+#include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <SDL_image.h>
@@ -91,7 +92,7 @@ static void said_close(pid_t pid, int log)
 	}
 }
 
-pid_t fetch_start(const char *url, const char *out, int resume)
+static pid_t start(const char *url, const char *out, int resume, long most)
 {
 	int fd = said_open(), i;
 	pid_t pid = fork();
@@ -109,6 +110,10 @@ pid_t fetch_start(const char *url, const char *out, int resume)
 		prctl(PR_SET_PDEATHSIG, SIGTERM);	/* the App ended by the Reset button: this too */
 		if (fd >= 0)
 			dup2(fd, 2);
+		if (most > 0) {
+			struct rlimit end = { (rlim_t)most, (rlim_t)most };
+			setrlimit(RLIMIT_FSIZE, &end);
+		}
 		argv[n++] = fetch_prog;
 		if (resume)
 			argv[n++] = "--continue";
@@ -124,6 +129,16 @@ pid_t fetch_start(const char *url, const char *out, int resume)
 		_exit(127);
 	}
 	return pid;
+}
+
+pid_t fetch_start(const char *url, const char *out, int resume)
+{
+	return start(url, out, resume, 0);
+}
+
+pid_t fetch_beginning(const char *url, const char *out, long most)
+{
+	return start(url, out, 0, most);
 }
 
 void fetch_stop(pid_t pid)

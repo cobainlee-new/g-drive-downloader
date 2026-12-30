@@ -71,6 +71,18 @@ pages["long-folder-0001"] = page("Games with names that do not fit anywhere at a
 pages["long-folder-0002"] = page("Covers", [d("long-folder-0003", "Front covers in high resolution scanned from the originals"), f("pic-green-long", "Aaa.jpg")])
 pages["long-folder-0003"] = page("Front", [f("pic-red-long0", LONG + ".png")])
 own(); discs()
+# "iso-SCUS94900-1": a .bin whose disc has that number, 6 MB slowly; "iso-none-1" one without; "iso-quota-1" is refused
+def iso(serial):
+    import struct
+    entry = lambda n, at, folder=0: bytes([33 + len(n) + (len(n) + 1) % 2, 0]) + struct.pack("<I", at) + bytes(19) + bytes([folder]) + bytes(6) + bytes([len(n)]) + n + bytes((len(n) + 1) % 2)
+    d = bytearray(400 * 2352)
+    def put(sector, data): d[sector * 2352 + 24:sector * 2352 + 24 + len(data)] = data
+    put(16, b"\1CD001\1\0" + b"PLAYSTATION".ljust(32) + b"GAME".ljust(32) + bytes(84) + entry(b"\0", 22, 2))
+    put(22, entry(b"\0", 22, 2) + entry(b"\1", 22, 2) + entry(b"SYSTEM.CNF;1", 24) + (entry(f"{serial[:4]}_{serial[4:7]}.{serial[7:]};1".encode(), 25) if serial != "none" else b""))
+    return bytes(d) + bytes(6 * 1048576 - len(d))
+NUMBERS = [("Crash by number", "SCUS94900"), ("Demo without a number", "none"), ("Final Fantasy VII (USA)", "SCES00867"), ("Refused", "quota"), ("Suffixed", "SLES12345"), ("Tekken 3 (USA)", "SCES01237")]
+pages["numb-folder-0001"] = page("Numbers", [d(f"numb-game-{n:06}", x) for n, (x, _) in enumerate(NUMBERS)] + [f("fast-chd-tekken-e", "Tekken 3 (Europe).chd"), f("fast-chd-tekken", "Tekken 3.chd"), f("fast-chd-zero", "Zero Divide (Japan).zip")])
+for n, (x, serial) in enumerate(NUMBERS): pages[f"numb-game-{n:06}"] = page(x, [f(f"fast-cue-{n:06}", x + ".cue"), f(f"iso-{serial}-{n}2", x + " (Track 2).bin"), f(f"iso-{serial}-{n}1", x + " (Track 1).bin")])
 for n, x in ((1, "Rayman"), (2, "Zero Divide")): pages[f"more-game-000{n}"] = page(x, [f(f"fast-more{n}-cue-00", "more.cue"), f(f"fast-more{n}-bin-00", "more.bin")])
 i = re.search(r"[?&]id=([\w-]+)", url).group(1)
 if "embeddedfolderview" in url:
@@ -96,6 +108,7 @@ size = 6 * 1048576 if i.startswith("slow") else 300000
 if i.startswith("fast-same") and "-cue-" in i:
     open(out, "wb").write(b'FILE "game.bin" BINARY\r\n  TRACK 01 MODE2/2352\r\n    INDEX 01 00:00:00\r\n'); sys.exit(0)
 body = (("MComprHD" + i).encode() * (size // 8))[:size]
+if i.startswith("iso-"): body = iso(i.split("-")[1]); size = len(body)
 have = os.path.getsize(out) if resume and os.path.exists(out) else 0
 if i.startswith("slow"):
     cuts = [x for x in E("FAKE_CUT", "").split(",") if x]; tries = os.path.join(state, "tries")
@@ -109,4 +122,6 @@ if i.startswith("drop") and not os.path.exists(os.path.join(state, "dropped")):
 with open(out, "ab" if resume else "wb") as o:
     for at in range(have, size, 200000):
         o.write(body[at:at + 200000]); o.flush()
-        if i.startswith("slow"): time.sleep(float(E("FAKE_SLOW", "0.15")))
+        if i.startswith("iso-") and at == 0: open(os.path.join(state, "begun.txt"), "a").write(i + "\n")
+        if i.startswith("iso-") and at + 200000 >= size: open(os.path.join(state, "whole.txt"), "a").write(i + "\n")
+        if i.startswith(("slow", "iso-")): time.sleep(float(E("FAKE_SLOW", "0.15")))

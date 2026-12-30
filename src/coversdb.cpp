@@ -3,6 +3,7 @@
  */
 #include "coversdb.h"
 #include "drivelists.h"
+#include "drivetree.hpp"
 #include "sqlite/sqlite3ab.h"
 
 #include <algorithm>
@@ -10,6 +11,7 @@
 #include <cstdio>
 #include <cstring>
 #include <map>
+#include <set>
 #include <string>
 #include <strings.h>
 #include <sys/stat.h>
@@ -31,6 +33,7 @@ struct Cover {
     sqlite3_int64 id = 0;
 };
 vector<Cover> covers;
+map<string, set<int>> byName; // their names' keys, made when a name is looked for the first time
 string folder;
 int files;
 
@@ -94,6 +97,29 @@ int readBase(sqlite3 *db, int base, int (*step)(int)) {
     sqlite3_finalize(s);
     return stopped ? -1 : rc == SQLITE_DONE;
 }
+// the databases a name's brackets tell: "(USA)", "(Europe, Australia)", "(J)"; empty when they tell nothing
+set<int> regionsOf(const string &title) {
+    static const map<string, int> regions{
+        {"usa", 0},    {"us", 0},      {"u", 0},      {"canada", 0},      {"ntsc-u", 0}, {"europe", 1},  {"eu", 1},     {"e", 1},
+        {"pal", 1},    {"uk", 1},      {"france", 1}, {"germany", 1},     {"italy", 1},  {"spain", 1},   {"sweden", 1}, {"netherlands", 1},
+        {"norway", 1}, {"finland", 1}, {"denmark", 1}, {"portugal", 1},   {"russia", 1}, {"poland", 1},  {"greece", 1}, {"australia", 1},
+        {"japan", 2},  {"jp", 2},      {"j", 2},      {"ntsc-j", 2}};
+    set<int> found;
+    string word;
+    int depth = 0;
+    for (char c : title + " ") {
+        if (depth > 0 && (isalpha(static_cast<unsigned char>(c)) != 0 || c == '-')) {
+            word += static_cast<char>(tolower(static_cast<unsigned char>(c)));
+            continue;
+        }
+        const auto region = regions.find(word);
+        if (region != regions.end())
+            found.insert(region->second);
+        word.clear();
+        depth += c == '(' || c == '[' ? 1 : (c == ')' || c == ']') && depth > 0 ? -1 : 0;
+    }
+    return found;
+}
 const Cover *coverAt(int i) {
     return i >= 0 && i < static_cast<int>(covers.size()) ? &covers[i] : nullptr;
 }
@@ -104,6 +130,7 @@ extern "C" {
 int coversdb_read(const char *dir, int (*step)(int)) {
     folder = dir;
     covers.clear();
+    byName.clear();
     files = 0;
     for (int base = 0; base < BaseCount; base++) {
         sqlite3 *db = openBase(base);
@@ -159,6 +186,35 @@ int coversdb_match(const char *title, const char *serial) {
         }
     }
     return best;
+}
+
+int coversdb_by_serial(const char *serial) {
+    const string number = serial;
+    int best = -1;
+    for (size_t i = 0; i < covers.size() && !number.empty(); i++)
+        for (const string &s : covers[i].serials) // "SLUS-00594", or "SLUS-00594-1"
+            if (strncasecmp(s.c_str(), serial, number.size()) == 0 && (s.size() == number.size() || s[number.size()] == '-') &&
+                (best < 0 || covers[i].base < covers[static_cast<size_t>(best)].base))
+                best = static_cast<int>(i);
+    return best;
+}
+
+int coversdb_by_name(const char *title) {
+    if (byName.empty())
+        for (size_t i = 0; i < covers.size(); i++)
+            for (const string &key : drive::nameKeys(covers[i].title))
+                byName[key].insert(static_cast<int>(i));
+    const set<int> regions = regionsOf(title);
+    set<int> found;
+    for (const string &key : drive::nameKeys(title)) {
+        const auto same = byName.find(key);
+        if (same == byName.end())
+            continue;
+        for (int i : same->second)
+            if (regions.empty() || regions.count(covers[static_cast<size_t>(i)].base) > 0)
+                found.insert(i);
+    }
+    return found.size() == 1 ? *found.begin() : -1;
 }
 
 int coversdb_near(const char *title) {

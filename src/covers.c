@@ -24,33 +24,7 @@
 #define CONSOLE_SIDE 512	/* one for a game of the console: it is kept in RAM while the console is on */
 #define MAX_SIDE 1024		/* a larger picture is made smaller: AutoBleem draws covers 226 wide and decodes them whole */
 
-static char base_dir[400], empty_png[400];	/* AutoBleem's cover databases; the blank disc a game without a cover gets */
-
-/* the whole picture; AutoBleem itself cuts a little off a square one's sides, for its CD case */
-static void draw_cover(const struct shown *p, int x, int y, const char *without)
-{
-	fill(x - 6, y - 6, COVER_W + 12, COVER_H + 12, 0x000000, 255);
-	fill(x, y, COVER_W, COVER_H, 0x182648, 255);
-	if (p && p->tex) {
-		SDL_Rect to;
-		picture_fit(p->w, p->h, COVER_W, COVER_H, &to.w, &to.h);
-		to.x = x + (COVER_W - to.w) / 2;
-		to.y = y + (COVER_H - to.h) / 2;
-		SDL_RenderCopy(ren, p->tex, NULL, &to);
-	} else if (without) {
-		draw_text_fit(without, 22, x + COVER_W / 2, y + COVER_H / 2 - 14, COVER_W - 20, C_DIM, 1);
-	}
-	outline(x - 6, y - 6, COVER_W + 12, COVER_H + 12, 1, C_DARK, 255);
-}
-
-/* ------------------------------------------------------------------------------------------------ the screens */
-static void draw_side(const struct shown *p, const char *without, const char *name, const char *under)
-{
-	fill(SIDE_X, 170, SIDE_W, LS_VISIBLE * 52 + 12, C_PANEL, 255);
-	draw_cover(p, SIDE_MID - COVER_W / 2, 188, without);
-	draw_wrapped(name, 22, SIDE_MID, 556, SIDE_W - 24, 2, C_TEXT);
-	draw_text_fit(under, 20, SIDE_MID, 618, SIDE_W - 24, C_DIM, 1);
-}
+static char empty_png[400];	/* the blank disc a game without a cover gets */
 
 /* ------------------------------------------------------------------------------------------------ the games */
 /* what AutoBleem shows for a game: its empty case, the App's blank disc as the user wanted, or a cover - the game's own
@@ -78,11 +52,11 @@ static void side_games(void)
 {
 	char text[80];
 	if (ls_n == 0) {
-		draw_side(NULL, "", "", "");
+		draw_cover_side(NULL, "", "", "");
 		return;
 	}
 	picture_text(&old.pic, text, sizeof(text));
-	draw_side(&old.pic, old_without(), game_title(ls_sel), text[0] ? text : game_serial(ls_sel));
+	draw_cover_side(&old.pic, old_without(), game_title(ls_sel), text[0] ? text : game_serial(ls_sel));
 }
 
 static void tick_pictures(void)
@@ -95,12 +69,12 @@ static void side_pictures(void)
 	static const char *dots[] = { "Loading", "Loading.", "Loading..", "Loading..." };
 	char text[80], under[160];
 	if (ls_n == 0) {
-		draw_side(NULL, "", "", "");
+		draw_cover_side(NULL, "", "", "");
 		return;
 	}
 	picture_text(&view.pic, text, sizeof(text));
 	snprintf(under, sizeof(under), "%s%s%s", view_source == FROM_BASE ? coversdb_serial(ls_sel) : "", view_source == FROM_BASE && text[0] ? "  -  " : "", text);
-	draw_side(&view.pic, view.state == V_FAILED ? "No picture" : view.state == V_LOADING ? dots[SDL_GetTicks() / 400 % 4] : "",
+	draw_cover_side(&view.pic, view.state == V_FAILED ? "No picture" : view.state == V_LOADING ? dots[SDL_GetTicks() / 400 % 4] : "",
 		  view.state == V_FAILED ? view.why : picture_title(ls_sel), under);
 }
 
@@ -208,32 +182,15 @@ static int screen_change(void)
 	return done;
 }
 
-/* the covers of AutoBleem's databases, read the first time they are wanted: how many; 0 and why is told */
-static Uint32 base_frame;
-
-static int base_step(int so_far)
-{
-	char text[80];
-	if (SDL_GetTicks() - base_frame < 100)
-		return 1;
-	snprintf(text, sizeof(text), "Reading AutoBleem's covers... (%d)", so_far);
-	if (!busy_frame(text, 1))
-		return 0;
-	base_frame = SDL_GetTicks();
-	return 1;
-}
-
+/* the covers of AutoBleem's databases as rows: how many; 0 and why is told */
 static int read_base(void)
 {
-	int i, n;
+	int i, n = base_covers(1);
 
 	if (base_rows)
-		return coversdb_count();
-	base_frame = 0;
-	n = coversdb_read(base_dir, base_step);
+		return n;
 	if (n < 0)
 		return 0;
-	logmsg("%s: %d covers in %d databases", base_dir, n, coversdb_files());
 	if (n == 0) {
 		tell(C_WARN, "AutoBleem's cover databases are not on this USB stick");
 		return 0;
@@ -321,7 +278,6 @@ static void read_games(void)
 {
 	int i, n = usb_games(), without = 0;
 
-	snprintf(base_dir, sizeof(base_dir), "%s/Autobleem/bin/db", root_dir);
 	snprintf(empty_png, sizeof(empty_png), "%s/no-cover.png", app_dir);
 	covers = calloc(n + 1, sizeof(*covers));
 	game_rows = calloc(n + 1, sizeof(*game_rows));

@@ -16,7 +16,8 @@ https://github.com/user-attachments/assets/696d4473-7d4d-4170-9899-7ef1d3b0a0af
 
 ## What it does
 
-- **Games**: downloads one or many to the USB stick. A download that was cut off goes on from there. Renames mods.
+- **Games**: shows the cover each game will have before you download it, and downloads one or many to the USB stick. A download that
+  was cut off goes on from there. Renames mods.
 - **Memory Cards**: copies single saves, or replaces a whole card. The last change can be undone.
 - **Covers**: from your Drive or from AutoBleem's database, also for the console's own 20 games.
 - **Overlays**: puts a frame around a game. **This needs our emulator
@@ -28,7 +29,7 @@ https://github.com/user-attachments/assets/696d4473-7d4d-4170-9899-7ef1d3b0a0af
 You need AutoBleem 2 (made with alpha 1.1) with a working network connection.
 If your Wi-Fi stick is a TP-Link TL-WN725N v2/v3 and does not connect, install [Wi-Fi Fix](https://github.com/cobainlee-new/wifi-fix) first.
 
-1. Download `g-drive-downloader-v1.0.zip` from [Releases](../../releases) and copy the folder in it into `Apps` on your AutoBleem
+1. Download `g-drive-downloader-v1.1.zip` from [Releases](../../releases) and copy the folder in it into `Apps` on your AutoBleem
    USB stick.
 2. In Google Drive make one main folder, with the folders you need in it: `Games`, `Memory Cards`, `Covers`, `Overlays`.
 3. Share the main folder: *Anyone with the link*, *Viewer*. Copy the link.

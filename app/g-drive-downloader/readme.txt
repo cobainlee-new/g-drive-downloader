@@ -1,5 +1,5 @@
 ================================================================================
-                   G-Drive Downloader - AutoBleem 2 App, v1.0
+                   G-Drive Downloader - AutoBleem 2 App, v1.1
                                  by Cobain Lee
 ================================================================================
 
@@ -37,6 +37,11 @@ GAMES
   .pbp, .zip, .7z, .rar.
 - Several discs: all in one folder, or in folders that differ only in
   "(Disc 1)", "(Disc 2)".
+- Beside the list is the cover the game will have in AutoBleem, before you
+  download it. It is found by the number of the disc, for which the beginning of
+  the .bin or .img is read. A .chd, .pbp or an archive does not show its number:
+  there the name must be the same as in AutoBleem's database. In doubt it says
+  "No cover". A game you have already shows the cover it has.
 - A download that was stopped or cut off goes on from there: pick the game
   again.
 - AutoBleem finds the new games when you leave the App.

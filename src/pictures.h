@@ -1,5 +1,5 @@
 /*
- * pictures.h - what Covers and Overlays share: a picture's file decoded and shown, the one under the cursor downloaded, the
+ * pictures.h - what Covers, Overlays and the panel of Games share: a picture's file decoded and shown, the one under the cursor downloaded, the
  * one the game has now, and the games of the stick as rows. (C) Cobain Lee. License: GPL-3.0-or-later.
  */
 #ifndef PICTURES_H
@@ -59,8 +59,14 @@ const char *old_without(void);		/* what is said in its place */
 
 /* a text over up to `lines` lines, cut at spaces */
 void draw_wrapped(const char *text, int px, int x, int y, int w, int lines, Uint32 rgb);
+/* a cover in its frame, whole; without: what is said when there is none */
+void draw_cover(const struct shown *p, int x, int y, const char *without);
+void draw_cover_side(const struct shown *p, const char *without, const char *name, const char *under);	/* the panel beside a list */
 void draw_arrow(int y);			/* from the old one to the new one */
 
+/* the titles of the covers in AutoBleem's databases (coversdb.h), read the first time: how many; -1: stopped with Circle, which
+   only works with `stop` */
+int base_covers(int stop);
 int usb_games(void);			/* the games of the stick and the console's own, read the first time: how many */
 void game_row(int i, struct row *r);	/* a game's title and where it is: "Console" or "USB"; the tag is the caller's */
 int drive_rows(int list, int game, struct row **rows);	/* a list of Google Drive (drivelists.h); the row most like the game's name */

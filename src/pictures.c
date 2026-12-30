@@ -383,6 +383,31 @@ const char *old_without(void)
 	return !old.loaded ? "" : old.pic.why ? "It cannot be shown" : "No cover";
 }
 
+/* the whole picture; AutoBleem itself cuts a little off a square one's sides, for its CD case */
+void draw_cover(const struct shown *p, int x, int y, const char *without)
+{
+	fill(x - 6, y - 6, COVER_W + 12, COVER_H + 12, 0x000000, 255);
+	fill(x, y, COVER_W, COVER_H, 0x182648, 255);
+	if (p && p->tex) {
+		SDL_Rect to;
+		picture_fit(p->w, p->h, COVER_W, COVER_H, &to.w, &to.h);
+		to.x = x + (COVER_W - to.w) / 2;
+		to.y = y + (COVER_H - to.h) / 2;
+		SDL_RenderCopy(ren, p->tex, NULL, &to);
+	} else if (without) {
+		draw_wrapped(without, 22, x + COVER_W / 2, y + COVER_H / 2 - 14, COVER_W - 20, 3, C_DIM);
+	}
+	outline(x - 6, y - 6, COVER_W + 12, COVER_H + 12, 1, C_DARK, 255);
+}
+
+void draw_cover_side(const struct shown *p, const char *without, const char *name, const char *under)
+{	/* the panel beside a list */
+	fill(SIDE_X, 170, SIDE_W, LS_VISIBLE * 52 + 12, C_PANEL, 255);
+	draw_cover(p, SIDE_MID - COVER_W / 2, 188, without);
+	draw_wrapped(name, 22, SIDE_MID, 556, SIDE_W - 24, 2, C_TEXT);
+	draw_text_fit(under, 20, SIDE_MID, 618, SIDE_W - 24, C_DIM, 1);
+}
+
 void draw_arrow(int y)
 {
 	int i;
@@ -404,6 +429,41 @@ void pictures_close(void)
 	view_clear();
 	old_forget();
 	forget_files();
+}
+
+/* ------------------------------------------------------------------------------------------------ AutoBleem's covers */
+static Uint32 base_frame;
+static int base_stop;
+
+static int base_step(int so_far)
+{
+	char text[80];
+	if (SDL_GetTicks() - base_frame < 100)
+		return 1;
+	snprintf(text, sizeof(text), "Reading AutoBleem's covers... (%d)", so_far);
+	if (!busy_frame(text, base_stop))
+		return 0;
+	base_frame = SDL_GetTicks();
+	return 1;
+}
+
+int base_covers(int stop)
+{
+	static int there;
+	char dir[500];
+	int n;
+
+	if (there)
+		return coversdb_count();
+	base_frame = 0;
+	base_stop = stop;
+	snprintf(dir, sizeof(dir), "%s/Autobleem/bin/db", root_dir);
+	n = coversdb_read(dir, base_step);
+	if (n < 0)
+		return -1;
+	logmsg("%s: %d covers in %d databases", dir, n, coversdb_files());
+	there = n > 0;
+	return n;
 }
 
 /* ------------------------------------------------------------------------------------------------ the games */

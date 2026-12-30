@@ -9,8 +9,8 @@ cd /tmp/src
 OBJ=${OBJ:-/tmp}	# the objects: in a container that is kept, only what changed is compiled again
 P=/opt/psc/bin/armv8-sony-linux-gnueabihf
 C="-Wall -Wno-psabi -Wno-format-truncation -D_FILE_OFFSET_BITS=64 -D_LARGEFILE64_SOURCE"
-CS="ui common settings main games pictures covers overlays cards card"
-CPPS="drive drivegames drivefiles usbgames coversdb stock consolegames"
+CS="ui common settings main games preview pictures covers overlays cards card"
+CPPS="drive drivegames drivefiles usbgames coversdb disc stock consolegames"
 # SQLite: AutoBleem's copy, sqlite3ab.c and .h of autobleem-core/lib_ableem/third_party/sqlite, wanted in src/sqlite
 Q="-w -DSQLITE_THREADSAFE=0 -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_DEFAULT_MEMSTATUS=0 -DSQLITE_OMIT_DEPRECATED -DSQLITE_TEMP_STORE=3 -D_FILE_OFFSET_BITS=64"
 # where, the C compiler, the C++ one, their flags, SQLite's own flags: the files at the same time

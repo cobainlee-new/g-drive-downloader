@@ -7,7 +7,7 @@
 #include <sys/types.h>
 #include "ui.h"
 
-#define VERSION "1.0"
+#define VERSION "1.1"
 #define APP "g-drive-downloader"
 #define MB 1048576.0
 
@@ -24,6 +24,7 @@ int is_page(const char *path);		/* a Google page instead of the file: "quota exc
 
 /* a download, by AutoBleem's own downloader */
 pid_t fetch_start(const char *url, const char *out, int resume);
+pid_t fetch_beginning(const char *url, const char *out, long most);	/* no more than so many bytes of it, whatever happens here */
 void fetch_stop(pid_t pid);
 int fetch_done(pid_t pid);		/* -1 while it runs, else its exit code (abfetch's) */
 const char *fetch_error(int code);

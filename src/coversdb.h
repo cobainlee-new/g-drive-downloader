@@ -22,6 +22,10 @@ const char *coversdb_title(int i);
 const char *coversdb_region(int i);		/* "USA", "Europe", "Japan" */
 const char *coversdb_serial(int i);		/* its first disc's number */
 int coversdb_match(const char *title, const char *serial);	/* the game's cover: by the disc's number, else by name; -1 */
+/* the cover AutoBleem's scan takes for a disc, by its number alone; -1: none */
+int coversdb_by_serial(const char *serial);
+/* the only cover there is of that name, in the region its brackets tell - "(USA)", "(Europe)", "(J)"; -1: none, or more than one */
+int coversdb_by_name(const char *title);
 int coversdb_near(const char *title);		/* where the title would be in the list */
 int coversdb_extract(int i, const char *path);	/* the picture written to a file: 1, 0 when it cannot be had */
 

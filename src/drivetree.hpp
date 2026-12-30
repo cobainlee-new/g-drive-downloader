@@ -25,5 +25,7 @@ bool isId(const std::string &s);
 void copyOut(const std::string &s, char *out, int size);
 std::vector<std::string> fields(const std::string &line); // cut at its tabs
 std::string fileUrl(const Entry &e, bool confirmed);       // confirmed: past the "too large to scan for viruses" page
+// two titles are all but the same when they share a key: the words outside the brackets, in any order or written together
+std::vector<std::string> nameKeys(const std::string &title); // (drivefiles.cpp)
 } // namespace drive
 #endif

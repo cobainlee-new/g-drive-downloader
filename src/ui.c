@@ -1427,10 +1427,6 @@ static void draw_list(void)
 		if (i > ls_top && r->group != ls_rows[i - 1].group)
 			fill(64, y - 2, ls_right - 80, 2, C_DIM, 130);
 		if (r->columns) {
-			if (r->columns == COLUMNS_KIND) {
-				draw_text_fit(r->right, 22, right, y + 13, LS_KIND_W, C_DIM, 2);
-				right -= LS_KIND_W + 16;
-			}
 			right -= LS_STATE_W;
 			(i == ls_sel ? draw_text_slide : draw_text_fit)(r->tag, 22, right, y + 13, LS_STATE_W, r->tag_color, 0);
 			right -= LS_PLACE_W + 12;

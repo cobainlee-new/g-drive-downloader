@@ -84,14 +84,13 @@ int keyboard(const char *title, char *buf, size_t maxlen, int kind);	/* the text
 /* lists */
 /*
  * Without columns: the name, and the tag at the right edge. With COLUMNS each part stands in a place of its own, the same
- * in every row: name | where the game is | its state, and with COLUMNS_KIND also what is in `right`, at the edge.
+ * in every row: name | where the game is | its state.
  */
-enum { COLUMNS_NONE, COLUMNS, COLUMNS_KIND };
+enum { COLUMNS_NONE, COLUMNS };
 struct row {
 	char left[256];
 	char place[16];		/* "Console", "USB" (columns only) */
 	char tag[200];		/* at most LS_TAG_W wide on the screen; with columns the state, LS_STATE_W */
-	char right[40];		/* with COLUMNS_KIND only */
 	Uint32 color, tag_color;
 	int columns;
 	int group;		/* a thin line stands between two rows of different groups */
@@ -101,7 +100,6 @@ struct row {
 #define LS_TAG_W 240
 #define LS_PLACE_W 72
 #define LS_STATE_W 156
-#define LS_KIND_W 144
 extern int ls_n, ls_sel, ls_top;
 extern int ls_keep_top;			/* the next list_screen() opens scrolled as the last one was left */
 /* until a choice: the row (with *button OK, TRIANGLE, SQUARE, SELECT or, where the hints have a "P:", START) or -1 (Back) */

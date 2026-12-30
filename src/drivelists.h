@@ -30,6 +30,7 @@ const char *dgame_file_name(int game, int file);
 int dgame_file_disc(int game, int file);	/* 0 = no number */
 const char *dgame_file_id(int game, int file);
 const char *dgame_kind(int game);		/* "CHD", "CUE/BIN", "ZIP"... */
+int dgame_disc_file(int game);		/* the .bin or .img AutoBleem reads the first disc's number in; -1: a .chd, an archive... */
 int dgame_packed(int game);			/* an archive: AutoBleem's unzip processor unpacks it */
 /* a file's address; confirmed = past the "too large to scan for viruses" page */
 void dgame_url(int game, int file, int confirmed, char *url, int size);

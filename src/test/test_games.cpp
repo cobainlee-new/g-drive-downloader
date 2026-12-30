@@ -29,6 +29,8 @@ static int find(const char *title) {
     return -1;
 }
 static const char *Link = "https://drive.google.com/drive/folders/root-folder-0001";
+// the file with the number of the disc; "-": it cannot be read there
+static string numberFile(const char *title) { const int g = find(title), f = g < 0 ? -1 : dgame_disc_file(g); return f < 0 ? "-" : dgame_file_name(g, f); }
 int main() {
     char s[600]; double b;
     CHECK(drive_clean_link(" https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQrStUvWxYz012345?usp=sharing\r\n", s, 600));
@@ -70,7 +72,7 @@ int main() {
         g = find("Wild Arms"); CHECK(g >= 0 && dgame_files(g) == 2);
         g = find("Tekken 3 (USA) (Europe)"); CHECK(g >= 0 && !strcmp(dgame_kind(g), "CHD"));
         g = find("Ridge Racer"); CHECK(g >= 0 && dgame_files(g) == 1 && !dgame_packed(g));
-        g = find("Big"); CHECK(g >= 0 && dgame_files(g) == 2 && dgame_packed(g) && !strcmp(dgame_kind(g), "RAR"));
+        g = find("Big"); CHECK(g >= 0 && dgame_files(g) == 2 && dgame_packed(g) && !strcmp(dgame_kind(g), "RAR")); CHECK(numberFile("Big") == "-" && numberFile("Tekken 3 (USA) (Europe)") == "-" && dgame_disc_file(-1) == -1 && dgame_disc_file(999) == -1);
         g = find("Spyro"); CHECK(g >= 0 && dgame_packed(g));
         CHECK(find("1942") >= 0);
         CHECK(find("Tom & Jerry's Caf\xC3\xA9") >= 0);
@@ -101,6 +103,8 @@ int main() {
     CHECK(dgames_count() == 7);
     int g = find("Rayman"); CHECK(g >= 0 && dgame_files(g) == 2 && !strcmp(dgame_kind(g), "CUE/BIN") && dgame_discs(g) == 1);
     g = find("Final Fantasy VII"); CHECK(g >= 0 && dgame_files(g) == 6 && dgame_discs(g) == 3 && strstr(dgame_file_name(g, 0), "CD1") && strstr(dgame_file_name(g, 5), "CD3"));
+    CHECK(numberFile("Final Fantasy VII") == "FF7 CD1.bin"); CHECK(numberFile("Ridge Racer") == "Ridge Racer (USA) (Track 1).bin"); CHECK(numberFile("Rayman") == "SLUS_000.05.bin");
+    CHECK(numberFile("Homebrew: Demo") == "demo.img"); CHECK(numberFile("Castlevania - SOTN") == "CV.IMG"); CHECK(numberFile("FF 8") == "other name (Disc 1).bin"); CHECK(numberFile("Two cues") == "a.bin");
     g = find("Ridge Racer"); CHECK(g >= 0 && dgame_files(g) == 14 && dgame_discs(g) == 1);
     g = find("Homebrew: Demo"); CHECK(g >= 0 && dgame_files(g) == 1); dgame_folder_name(dgame_title(g), s, 600); CHECK(!strcmp(s, "Homebrew - Demo"));
     g = find("Castlevania - SOTN"); CHECK(g >= 0 && dgame_files(g) == 4);
@@ -130,7 +134,7 @@ int main() {
         CHECK(dgames_count() == 8);
         g = find(re2.c_str()); CHECK(g >= 0 && dgame_files(g) == 4 && dgame_discs(g) == 2 && strstr(dgame_file_name(g, 0), "(Disc 1)") && dgame_file_disc(g, 3) == 2);
         g = find("Img Game"); CHECK(g >= 0 && dgame_files(g) == 2 && dgame_discs(g) == 2);
-        g = find("Same"); CHECK(g >= 0 && dgame_files(g) == 4 && !strcmp(dgame_file_name(g, 0), "Disc 1 - game.cue") && !strcmp(dgame_file_name(g, 3), "Disc 2 - Game.bin"));
+        g = find("Same"); CHECK(g >= 0 && dgame_files(g) == 4 && !strcmp(dgame_file_name(g, 0), "Disc 1 - game.cue") && !strcmp(dgame_file_name(g, 3), "Disc 2 - Game.bin")); CHECK(numberFile("Same") == "Disc 1 - Game.bin" && numberFile("Img Game") == "Img Game (Disc 1).img");
         g = find("Alone (USA) (Disc 1)"); CHECK(g >= 0 && dgame_discs(g) == 1);
         g = find("RE2"); CHECK(g >= 0 && dgame_discs(g) == 2);
         g = find("Rev"); CHECK(g >= 0 && dgame_discs(g) == 2 && dgame_files(g) == 4);

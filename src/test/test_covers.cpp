@@ -23,6 +23,9 @@ static string page(const string &title, const string &entries) { return "<html><
 static string match(const char *title, const char *serial = "") { const int i = dfile_match(DF_PICTURES, title, serial); return i < 0 ? "-" : (*dfile_folder(DF_PICTURES, i) ? string(dfile_folder(DF_PICTURES, i)) + "/" : "") + dfile_title(DF_PICTURES, i); }
 static int stopAt(int n) { return n < 700; }
 static string base(const char *title, const char *serial = "") { const int i = coversdb_match(title, serial); return i < 0 ? "-" : string(coversdb_region(i)) + " " + coversdb_title(i); }
+static string told(int i) { return i < 0 ? "-" : string(coversdb_region(i)) + " " + coversdb_title(i); }
+static string numbered(const char *serial) { return told(coversdb_by_serial(serial)); }
+static string named(const char *title) { return told(coversdb_by_name(title)); }
 int main(int, char **argv) {
     char s[1200]; int n, w, h; const string pics = argv[1];
     CHECK(drive_begin("https://drive.google.com/drive/folders/root-folder-0001", 1));
@@ -51,10 +54,13 @@ int main(int, char **argv) {
     for (const char *d : {"G", "G/a", "G/b", "G/c", "G/!x"}) mkdir(d, 0755);
     put("G/a/Game.ini", "[Game]\r\nDiscs=A|@ B||C.chd,Two\r\nTitle=alpha\r\nCached_cover_path=thumb\r\n"); put("G/b/game.ini", "[Game]\nTitle=Beta\n"); put("G/c/Game.ini", "discs=../../x\ntitle=c\n"); put("G/!x/Game.ini", "discs=x\n");
     CHECK(games_read("G") == 1 && games_unscanned() == 2 && !strcmp(game_title(0), "alpha")); CHECK(!game_cover(0, s, 1200));
-    CHECK(!game_shown(0, s, 1200)); put("thumb", "x"); CHECK(game_shown(0, s, 1200) && !strcmp(s, "thumb") && !game_cover(0, s, 1200));
+    char num[24]; // one folder alone, as the list of Games asks
+    CHECK(folder_shown("G/a", s, 1200, num, 24) && !s[0] && !num[0]); CHECK(!folder_shown("G/b", s, 1200, num, 24)); CHECK(!folder_shown("G/c", s, 1200, num, 24)); CHECK(!folder_shown("G/none", s, 1200, num, 24));
+    CHECK(!game_shown(0, s, 1200)); put("thumb", "x"); CHECK(folder_shown("G/a", s, 1200, num, 24) && !strcmp(s, "thumb")); CHECK(game_shown(0, s, 1200) && !strcmp(s, "thumb") && !game_cover(0, s, 1200));
     put("G/a/A, B|C.chd.jpeg", "old"); CHECK(game_cover(0, s, 1200) && !strcmp(s, "G/a/A, B|C.chd.jpeg"));
     CHECK(game_set_cover(0, (pics + "/green.jpg").c_str(), PICTURE_JPEG) && game_cover(0, s, 1200) && !strcmp(s, "G/a/A, B|C.chd.jpg"));
-    CHECK(game_shown(0, s, 1200) && !strcmp(s, "G/a/A, B|C.chd.jpg"));
+    CHECK(game_shown(0, s, 1200) && !strcmp(s, "G/a/A, B|C.chd.jpg")); CHECK(folder_shown("G/a", s, 1200, num, 24) && !strcmp(s, "G/a/A, B|C.chd.jpg"));
+    CHECK(!console_shown(0, "g", "c", s, 1200, num, 24) && !console_shown(-1, "g", "c", s, 1200, num, 24) && !s[0] && !num[0]);
     CHECK(!game_set_cover(0, "nothing", PICTURE_PNG) && game_cover(0, s, 1200) && !strcmp(s, "G/a/A, B|C.chd.jpg")); CHECK(!game_set_cover(0, "k", PICTURE_NONE)); CHECK(!game_set_cover(9, "k", PICTURE_PNG));
     const string blue = pics + "/default.png"; // no cover
     CHECK(!game_no_cover(0)); CHECK(!game_set_no_cover(0, "nothing") && !game_set_no_cover(0, "k") && game_cover(0, s, 1200)); CHECK(!game_set_no_cover(9, blue.c_str()));
@@ -96,6 +102,14 @@ int main(int, char **argv) {
     CHECK(base("Anything", "SCUS-94900") == "USA Crash Bandicoot"); CHECK(base("Anything", "SCUS-94164") == "USA Final Fantasy VII"); CHECK(base("x", "SCES-01237") == "Europe Tekken 3");
     CHECK(base("x", "SLES-12345") == "Europe Suffixed"); CHECK(base("Tekken 3") == "USA Tekken 3"); CHECK(base("Zero Divide", "SLUS-00594") == "Japan Zero Divide");
     CHECK(base("Final Fantasy 7 (USA)") == "USA Final Fantasy VII"); CHECK(base("Gran Turismo") == "-"); CHECK(base("No Picture", "SLUS-99999") == "-");
+    // the preview: by the number as AutoBleem's scan, by the name only when it can be no other
+    CHECK(numbered("SCUS-94900") == "USA Crash Bandicoot"); CHECK(numbered("scus-94164") == "USA Final Fantasy VII"); CHECK(numbered("SLES-12345") == "Europe Suffixed"); CHECK(numbered("SCES-01237") == "Europe Tekken 3");
+    CHECK(numbered("SCUS-9490") == "-"); CHECK(numbered("SLES-1234") == "-"); CHECK(numbered("SLUS-12345") == "-"); CHECK(numbered("") == "-"); CHECK(numbered("SLUS-99999") == "-");
+    CHECK(named("Final Fantasy VII (USA)") == "USA Final Fantasy VII"); CHECK(named("final fantasy 7") == "USA Final Fantasy VII"); CHECK(named("FinalFantasy7") == named("Final Fantasy VII")); CHECK(named("Final Fantasy VII (Europe)") == "-");
+    CHECK(named("Tekken 3") == "-"); CHECK(named("Tekken 3 (U) [SLUS-00402]") == "USA Tekken 3"); CHECK(named("Tekken 3 (Europe, Australia) (En,Fr)") == "Europe Tekken 3"); CHECK(named("Tekken 3 (USA, Europe)") == "-"); CHECK(named("Tekken 3 (Japan)") == "-");
+    CHECK(named("Tekken") == "-"); CHECK(named("Tekken 2") == "-"); CHECK(named("Tekken 3 Special") == "-"); CHECK(named("Final Fantasy VIII") == "-"); CHECK(named("Final Fantasy") == "-");
+    CHECK(named("Zero Divide [NTSC-J]") == "Japan Zero Divide"); CHECK(named("Zero Divide (v1.1)") == "Japan Zero Divide"); CHECK(named("Zero Divide (Mod Japan Edition)") == "Japan Zero Divide"); CHECK(named("Crash Bandicoot (PAL)") == "Europe crash bandicoot");
+    CHECK(named("") == "-"); CHECK(named("(USA)") == "-"); CHECK(named("No Picture") == "-"); CHECK(named(")))(((") == "-");
     CHECK(string(coversdb_title(coversdb_near("gran turismo"))) == "Homebrew 0000"); CHECK(string(coversdb_title(coversdb_near("zzz"))) == "Zero Divide");
     CHECK(coversdb_extract(coversdb_match("", "SCUS-94900"), "x.jpg") && picture_kind("x.jpg", &w, &h) == PICTURE_JPEG && w == 600);
     CHECK(!coversdb_extract(-1, "y")); CHECK(!coversdb_extract(0, "nowhere/y")); put("G/coversU.db", "no database"); CHECK(coversdb_read("G", nullptr) == 0);

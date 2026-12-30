@@ -18,6 +18,10 @@ extern "C" {
 int games_read(const char *games_dir);		/* how many; sorted by title */
 int games_add_console(const char *root, const char *gaadata, const char *covers_dir);	/* theirs after them; how many then */
 int games_count(void);
+/* one alone, by its folder, or by console_title()'s number: 1, the picture AutoBleem shows for it ("": none) and its number;
+   0: not scanned yet, or no such folder. Nothing of the above is needed */
+int folder_shown(const char *folder, char *path, int size, char *serial, int serial_size);
+int console_shown(int i, const char *gaadata, const char *covers_dir, char *path, int size, char *serial, int serial_size);
 /* only the titles of the console's own games, by name, read the first time: how many. Nothing of the above is needed */
 int console_titles(const char *root);
 const char *console_title(int i);

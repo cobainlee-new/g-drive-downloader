@@ -151,6 +151,30 @@ t_folders() { begin folders; choices disc-folder-0001	# "Game (Disc 1)" and "Gam
 	in_games "./Img Game/img1.cue|./Img Game/img1.img|./Img Game/img2.cue|./Img Game/img2.img|./Resident Evil 2 - Dual Shock Ver. (USA)/Resident Evil 2 - Dual Shock Ver. (USA) (Disc 1).bin|./Resident Evil 2 - Dual Shock Ver. (USA)/Resident Evil 2 - Dual Shock Ver. (USA) (Disc 1).cue|./Resident Evil 2 - Dual Shock Ver. (USA)/Resident Evil 2 - Dual Shock Ver. (USA) (Disc 2).bin|./Resident Evil 2 - Dual Shock Ver. (USA)/Resident Evil 2 - Dual Shock Ver. (USA) (Disc 2).cue|./Same/Disc 1 - Game.bin|./Same/Disc 1 - game.cue|./Same/Disc 2 - Game.bin|./Same/Disc 2 - game.cue|"
 	grep -q 'FILE "Disc 2 - Game.bin" BINARY' "$G/Same/Disc 2 - game.cue" || fail "mended cue"; grep -q 'FILE "img2.img"' "$G/Img Game/img2.cue" || fail "img cue"; finish; }
 
+# ---------------------------------------------------------------- the cover beside the games
+# the last covers shown, one a line: "game: how: cover"
+shown() { local n=$(echo "$1" | wc -l); [ "$(grep -E ': (S[CL][A-Z]{2}-[0-9]{5}|a disc without a number|by its name|no disc number): ' $T/log.txt | tail -$n | sed 's/^\[[^]]*\] //')" = "$1" ] || { fail "the covers were:"; grep -E ': (S[CL][A-Z]{2}-|a disc|by its|no disc)' $T/log.txt >> $T/result; }; }
+begun() { [ "$(sort $T/begun.txt 2>/dev/null | tr '\n' ' ')" = "$1" ] || fail "begun: $(tr '\n' ' ' < $T/begun.txt)"; hasnt $T/whole.txt; }
+numbers() { begin $1; choices numb-folder-0001; cp -r /tmp/bases $T/usb/Autobleem/bin/db; }
+t_preview() { numbers preview	# by the disc's number, whatever the name says; only the beginning of the first track is fetched, and once
+	N="wait=1500"; [ -z "$ARM" ] || N="wait=3500";	# (the console's program runs emulated)
+	run "ok,$N,shot=crash,down,$N,shot=none,down,$N,shot=other,down,$N,shot=refused,down,$N,shot=suffixed,down,$N,shot=nameonly,down,$N,shot=euro,down,$N,shot=tekken,down,$N,shot=zero,back"
+	shown $'Crash by number: SCUS-94900: Crash Bandicoot, USA\nDemo without a number: a disc without a number: no cover\nFinal Fantasy VII (USA): SCES-00867: no cover\nRefused: no disc number: Google Drive refused it - try again later\nSuffixed: SLES-12345: Suffixed, Europe\nTekken 3: by its name: no cover\nTekken 3 (Europe): by its name: Tekken 3, Europe\nTekken 3 (USA): SCES-01237: Tekken 3, Europe\nZero Divide (Japan): by its name: Zero Divide, Japan'
+	W="iso-SCES00867-21 iso-SCES01237-51 iso-SCUS94900-01 iso-SLES12345-41 iso-none-11 "; begun "$W"; [ "$(cut -f2 $APP/disc-numbers.txt | sort | tr '\n' ' ')" = " SCES-00867 SCES-01237 SCUS-94900 SLES-12345 " ] || fail disc-numbers.txt
+	run "ok,$N,shot=again,down,$N,back"; shown $'Crash by number: SCUS-94900: Crash Bandicoot, USA\nDemo without a number: a disc without a number: no cover'; begun "$W"	# the App started again: known
+	run "ok,start,$N,back"; begun "iso-SCES00867-21 iso-SCES01237-51 iso-SCUS94900-01 iso-SCUS94900-01 iso-SLES12345-41 iso-none-11 "; [ "$(wc -l < $APP/disc-numbers.txt)" = 1 ] || fail "not forgotten"; finish; }
+t_prescroll() { numbers prescroll; run "ok,down*8,up*8,down*4,back"; [ -e $T/begun.txt ] && [ $(wc -l < $T/begun.txt) -gt 1 ] && fail "fetched while scrolling: $(cat $T/begun.txt)"; hasnt $T/whole.txt; finish; }
+t_predown() { numbers predown; export FAKE_SLOW=0.05	# downloaded at once, before the cursor rested: the number comes with the game, no other fetch; then in Games, not scanned yet: still that cover
+	run "ok,ok,400!shot=early,900!shot=downloading,wait=2500,ok,wait=600,shot=after,back"; shown "Crash by number: SCUS-94900: Crash Bandicoot, USA"; [ "$(grep -c '^iso-SCUS94900-01$' $T/begun.txt)" = 1 ] || fail "fetched twice"; have "$G/Crash by number/Crash by number (Track 1).bin"
+	grep -q "SCUS-94900" $APP/disc-numbers.txt || fail "not kept"; rm $APP/disc-numbers.txt; run "ok,down*4,wait=900,shot=there,up*4,wait=900,back"; [ "$(grep -c '^iso-SCUS94900-01$' $T/begun.txt)" = 1 ] || fail "fetched, though it is on the stick"; finish; }
+t_prequeue() { numbers prequeue; export FAKE_SLOW=0.05	# two marked: each has its own cover while it comes, known before or not
+	run "ok,down*4,wait=1500,square,down*3,square,ok,1200!shot=first,wait=4000,1200!shot=second,wait=4000,ok,wait=600,back"; shown $'Suffixed: SLES-12345: Suffixed, Europe\nSuffixed: SLES-12345: Suffixed, Europe\nTekken 3 (USA): SCES-01237: Tekken 3, Europe'
+	[ "$(grep -c "^iso-SCES01237-51$" $T/begun.txt)" = 1 ] || fail "fetched twice"; have "$G/Suffixed/Suffixed (Track 1).bin"; have "$G/Tekken 3 (USA)/Tekken 3 (USA) (Track 1).bin"; finish; }
+t_prestick() { full prestick; choices numb-folder-0001; game "Crash by number" "My Crash" c.bin SCUS-94900 SONY; cp $P/red.png "$G/Crash by number/c.png"; game "Suffixed" Suffixed s.bin SLES-12345 SONY	# in Games and scanned: the cover it has now, or none; the console's
+	run "ok,up,wait=600,shot=lastconsole,up*19,wait=600,shot=console,up,wait=600,shot=none,up,wait=600,shot=own,back"; [ -e $T/begun.txt ] && fail "fetched: $(cat $T/begun.txt)"; expect "> ./Crash by number/Game.ini|> ./Crash by number/c.png|> ./Suffixed/Game.ini|"; finish; }
+t_preoff() { numbers preoff; run "ok,back"; export FAKE_MODE=offline; run "ok,ok,wait=1500,shot=told,down*6,wait=900,shot=name,back"; shown $'Crash by number: no disc number: No connection to Google Drive - is the Wi-Fi on?\nTekken 3 (Europe): by its name: Tekken 3, Europe'; hasnt $APP/disc-numbers.txt; finish; }
+t_prenobase() { begin prenobase; choices numb-folder-0001; run "ok,wait=5000,shot=none,back"; shown "Crash by number: SCUS-94900: no cover"; finish; }
+
 # ---------------------------------------------------------------- Covers
 C="right*2,ok"; CRASH="Crash/Crash Bandicoot (USA)"
 t_replace() { stick replace	# a .jpg cover replaced by a .png; the game's other files stay; done: the games again, without the steps in between
@@ -303,6 +327,9 @@ t_conscards() { full conscards; F='!SaveStates/1/memcards/card1.mcd'; run "$M,wa
 # ---------------------------------------------------------------- the parts on their own
 u_games() { S=u_games; rm -rf /tmp/u1; mkdir -p /tmp/u1 && cd /tmp/u1 && g++ $F -w -std=c++14 $SRC/test_games.cpp /tmp/obj-host/drive.o /tmp/obj-host/drivegames.o /tmp/obj-host/drivefiles.o -o ug && echo "  units, games: $(setarch -R ./ug 2>&1)"; }
 u_covers() { S=u_covers; rm -rf /tmp/u2; mkdir -p /tmp/u2 && cd /tmp/u2 && g++ $F -w -std=c++14 $SRC/test_covers.cpp /tmp/obj-host/{drive,drivefiles,usbgames,consolegames,coversdb,sqlite}.o -o uc && echo "  units, covers: $(setarch -R ./uc $P /tmp/bases 2>&1)"; }
+# (AutoBleem's own reader, without .chd, is the judge)
+u_disc() { S=u_disc; local I="-I/ab2/include -I/ab2/third_party/plog -I/ab2/src/engine -DABLEEM_NO_CHD" f; rm -rf /tmp/u4; mkdir -p /tmp/u4 && cd /tmp/u4; for f in serial_scanner iso_directory strings md5 filesystem; do g++ -w -std=c++17 $I -c /ab2/src/engine/$f.cpp & done; wait
+	g++ $F -w -std=c++17 $I $SRC/test_disc.cpp /tmp/obj-host/disc.o *.o -o ud -no-pie -Wl,--unresolved-symbols=ignore-all && echo "  units, disc numbers: $(setarch -R ./ud $DISCS 2>&1)"; }
 u_keys() { S=u_keys; mkdir -p /tmp/u3 && gcc $F -w $SRC/test_keys.c /tmp/obj-host/common.o -o /tmp/u3/uk $(sdl2-config --cflags) $(sdl2-config --libs) -lSDL2_image -lm -Wl,--unresolved-symbols=ignore-all -no-pie && echo "  units, keyboard: $(setarch -R /tmp/u3/uk $A/font.ttf 2>&1)"; }
 u_cards() { S=units; usb; games; rm -rf $G/Zero/Game.ini; game Zero "Zero Divide" Zero SLUS-00594 Gone; echo "  units, cards: $(setarch -R /tmp/ab2 units $K $T/usb 2>&1 | grep -v console:)"; }
 

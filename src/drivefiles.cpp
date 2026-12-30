@@ -122,6 +122,20 @@ string letters(const string &s) { // "SLUS_005.94" and "SLUS-00594" are one seri
 }
 } // namespace
 
+vector<string> drive::nameKeys(const string &title) {
+    const Words w = wordsOf(DF_PICTURES, title);
+    string words;
+    for (const auto &word : w.weight)
+        if (word.second == 1.0)
+            words += word.first + " ";
+    vector<string> keys;
+    if (!w.joined.empty())
+        keys.push_back(w.joined);
+    if (!words.empty())
+        keys.push_back(words);
+    return keys;
+}
+
 extern "C" {
 
 void dfiles_clear(int list) {
