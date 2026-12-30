@@ -16,6 +16,7 @@
 
 enum { P_WAIT, P_LOADING, P_DONE, P_FAILED };
 #define NO_ROW INT_MIN
+static const char Refused[] = "Google Drive refused it - try again later";
 static struct {
 	int row, state, fetch;
 	Uint32 since, looked;
@@ -119,6 +120,20 @@ static int on_the_stick(int game, const char *folder)
 	return read_number(game, file, 0);
 }
 
+/* no number to be had: the cover by the name, if there can be no doubt, else why */
+static void fail(const char *why)
+{
+	const int cover = coversdb_by_name(dgame_title(now.row));
+
+	logmsg("%s: no disc number: %s", dgame_title(now.row), why);
+	if (cover >= 0) {
+		show_cover(cover, "by its name");
+		return;
+	}
+	now.state = P_FAILED;
+	snprintf(now.why, sizeof(now.why), "%s", why);
+}
+
 static void look(int row, Uint32 waited)
 {
 	char path[1200], folder[720], part[300], url[700];
@@ -150,20 +165,19 @@ static void look(int row, Uint32 waited)
 		show_serial(serial);
 		return;
 	}
-	if (on_the_stick(row, folder) || !now.fetch || waited < 400)
+	if (on_the_stick(row, folder) || !now.fetch)
+		return;
+	if (serial_refused(dgame_file_id(row, disc))) {
+		fail(Refused);
+		return;
+	}
+	if (waited < 400)
 		return;
 	part_file(part, sizeof(part));
 	unlink(part);
 	dgame_url(row, disc, 1, url, sizeof(url));
 	now.pid = fetch_beginning(url, part, DISC_MOST);
 	now.state = P_LOADING;
-}
-
-static void fail(const char *why)
-{
-	now.state = P_FAILED;
-	snprintf(now.why, sizeof(now.why), "%s", why);
-	logmsg("%s: no disc number: %s", dgame_title(now.row), why);
 }
 
 static void fetched(void)
@@ -178,9 +192,10 @@ static void fetched(void)
 		return;
 	}
 	now.pid = 0;
-	if (is_page(part))
-		fail("Google Drive refused it - try again later");
-	else if (!read_number(now.row, part, code == 0))
+	if (is_page(part)) {
+		serial_refuse(dgame_file_id(now.row, dgame_disc_file(now.row)));
+		fail(Refused);
+	} else if (!read_number(now.row, part, code == 0))
 		fail(fetch_error(code));
 	end_fetch();
 }

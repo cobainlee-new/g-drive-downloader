@@ -21,6 +21,8 @@ int disc_serial(const char *path, int whole, char *serial, int size, double *nee
 void serials_load(const char *path);
 int serials_save(void);				/* when there is something new: 1, 0 it cannot be written */
 void serials_clear(void);			/* to be asked for again */
+void serial_refuse(const char *id);		/* Google does not give it: not to be asked for again until serials_clear() or the next start */
+int serial_refused(const char *id);
 const char *serial_of(const char *id);		/* NULL: not known, "": the disc has none */
 void serial_note(const char *id, const char *serial);
 

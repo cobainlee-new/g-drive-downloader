@@ -40,8 +40,9 @@ GAMES
 - Beside the list is the cover the game will have in AutoBleem, before you
   download it. It is found by the number of the disc, for which the beginning of
   the .bin or .img is read. A .chd, .pbp or an archive does not show its number:
-  there the name must be the same as in AutoBleem's database. In doubt it says
-  "No cover". A game you have already shows the cover it has.
+  there, and when Google refuses the file, the name must be the same as in
+  AutoBleem's database. In doubt it says "No cover". A game you have already
+  shows the cover it has.
 - A download that was stopped or cut off goes on from there: pick the game
   again.
 - AutoBleem finds the new games when you leave the App.

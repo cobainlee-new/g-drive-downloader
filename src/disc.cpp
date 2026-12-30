@@ -11,6 +11,7 @@
 #include <cstdio>
 #include <fstream>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -202,7 +203,15 @@ int serials_save(void) {
     fresh = !out.good();
     return out.good() ? 1 : 0;
 }
+static set<string> refused; // (never saved)
+void serial_refuse(const char *id) {
+    refused.insert(id);
+}
+int serial_refused(const char *id) {
+    return refused.count(id) > 0;
+}
 void serials_clear(void) {
+    refused.clear();
     fresh = fresh || !serials.empty();
     serials.clear();
 }

@@ -44,12 +44,13 @@ games() { mkdir -p "$G/!MemCards/Shared" "$G/!MemCards/Old" "$G/!SaveStates/9/me
 	game Tekken "Tekken 3" Tekken SLUS-00402 Shared; own Tekken empty.mcd; game Odd Odd Odd "" SONY; own Odd text.mcd
 	game Zero "Zero Divide" Zero SLUS-00594 Gone; echo "Cached_cover_path=$T/thumb.png" >> $G/Zero/Game.ini; cp $P/blue.png $T/thumb.png; mkdir -p "$G/New game"; sums > $T/before; }
 gaadata() { local n s; while IFS='|' read n s; do mkdir -p $T/gaadata/$n; cp $P/blue.png $T/gaadata/$n/$s.png; done < /tmp/internal$FULL.txt; chmod a-w $T/gaadata/*/*; (cd $T/gaadata; md5sum */*) > $T/own; }
-# a band of two pictures of the screen, from y to y: is it the "same" or "other"
+# a band of two pictures of the screen, from y to y: is it the "same" or "other"; with a sixth, only so far from the left (832: without
+# the panel beside a list, whose cover comes when it comes)
 band() { local r=$(python3 -c '
 import sys
-a, b = (open(f"{sys.argv[1]}/{x}.bmp", "rb").read() for x in sys.argv[2:4]); y0, y1, w = int(sys.argv[4]), int(sys.argv[5]), 1280 * 4; n = len(a) - 720 * w
-cut = lambda p: p[n + (720 - y1) * w:n + (720 - y0) * w]
-print("same" if cut(a) == cut(b) else "other")' $T $1 $2 $3 $4); [ "$r" = $5 ] || fail "$1 and $2, $3-$4: $r"; }
+a, b = (open(f"{sys.argv[1]}/{x}.bmp", "rb").read() for x in sys.argv[2:4]); y0, y1, w, x = int(sys.argv[4]), int(sys.argv[5]), 1280 * 4, int(sys.argv[6]) * 4; n = len(a) - 720 * w
+cut = lambda p: [p[n + y * w:n + y * w + x] for y in range(720 - y1, 720 - y0)]
+print("same" if cut(a) == cut(b) else "other")' $T $1 $2 $3 $4 ${6:-1280}); [ "$r" = $5 ] || fail "$1 and $2, $3-$4: $r"; }
 begin() { S=$1; usb; }
 stick() { S=$1; usb; games; }
 sums() { (cd $G; find . -type f ! -name pcsx.overlay.cfg -exec md5sum {} + | sort -k2); }
@@ -167,12 +168,16 @@ t_prescroll() { numbers prescroll; run "ok,down*8,up*8,down*4,back"; [ -e $T/beg
 t_predown() { numbers predown; export FAKE_SLOW=0.05	# downloaded at once, before the cursor rested: the number comes with the game, no other fetch; then in Games, not scanned yet: still that cover
 	run "ok,ok,400!shot=early,900!shot=downloading,wait=2500,ok,wait=600,shot=after,back"; shown "Crash by number: SCUS-94900: Crash Bandicoot, USA"; [ "$(grep -c '^iso-SCUS94900-01$' $T/begun.txt)" = 1 ] || fail "fetched twice"; have "$G/Crash by number/Crash by number (Track 1).bin"
 	grep -q "SCUS-94900" $APP/disc-numbers.txt || fail "not kept"; rm $APP/disc-numbers.txt; run "ok,down*4,wait=900,shot=there,up*4,wait=900,back"; [ "$(grep -c '^iso-SCUS94900-01$' $T/begun.txt)" = 1 ] || fail "fetched, though it is on the stick"; finish; }
-t_prequeue() { numbers prequeue; export FAKE_SLOW=0.05	# two marked: each has its own cover while it comes, known before or not
-	run "ok,down*4,wait=1500,square,down*3,square,ok,1200!shot=first,wait=4000,1200!shot=second,wait=4000,ok,wait=600,back"; shown $'Suffixed: SLES-12345: Suffixed, Europe\nSuffixed: SLES-12345: Suffixed, Europe\nTekken 3 (USA): SCES-01237: Tekken 3, Europe'
+t_prequeue() { numbers prequeue; export FAKE_SLOW=0.05	# two marked: each has its own cover while it comes, known before or not; then the list again
+	run "ok,down*4,wait=1500,square,down*3,square,ok,1200!shot=first,wait=4000,1200!shot=second,wait=4000,ok,wait=600,back"; shown $'Suffixed: SLES-12345: Suffixed, Europe\nSuffixed: SLES-12345: Suffixed, Europe\nTekken 3 (USA): SCES-01237: Tekken 3, Europe\nTekken 3 (USA): SCES-01237: Tekken 3, Europe'
 	[ "$(grep -c "^iso-SCES01237-51$" $T/begun.txt)" = 1 ] || fail "fetched twice"; have "$G/Suffixed/Suffixed (Track 1).bin"; have "$G/Tekken 3 (USA)/Tekken 3 (USA) (Track 1).bin"; finish; }
 t_prestick() { full prestick; choices numb-folder-0001; game "Crash by number" "My Crash" c.bin SCUS-94900 SONY; cp $P/red.png "$G/Crash by number/c.png"; game "Suffixed" Suffixed s.bin SLES-12345 SONY	# in Games and scanned: the cover it has now, or none; the console's
 	run "ok,up,wait=600,shot=lastconsole,up*19,wait=600,shot=console,up,wait=600,shot=none,up,wait=600,shot=own,back"; [ -e $T/begun.txt ] && fail "fetched: $(cat $T/begun.txt)"; expect "> ./Crash by number/Game.ini|> ./Crash by number/c.png|> ./Suffixed/Game.ini|"; finish; }
 t_preoff() { numbers preoff; run "ok,back"; export FAKE_MODE=offline; run "ok,ok,wait=1500,shot=told,down*6,wait=900,shot=name,back"; shown $'Crash by number: no disc number: No connection to Google Drive - is the Wi-Fi on?\nTekken 3 (Europe): by its name: Tekken 3, Europe'; hasnt $APP/disc-numbers.txt; finish; }
+t_prerefused() { numbers prerefused; choices numb-folder-0002; local N="wait=1500"; [ -z "$ARM" ] || N="wait=3500"	# by the name then, or why not; and each is asked for once
+	asked() { grep -c "id=iso-quota-7$1" $T/calls.txt; }
+	run "ok,down,$N,shot=named,down,$N,shot=why,down,wait=500,up,wait=500,up,$N,shot=again,back,ok,wait=500,back"; shown $'Final Fantasy VII (USA): by its name: Final Fantasy VII, USA\nFinal Fantasy VII (USA): no disc number: Google Drive refused it - try again later\nFinal Fantasy VII (USA): by its name: Final Fantasy VII, USA'
+	[ "$(asked 1) $(asked 2)" = "1 1" ] || fail "asked $(asked 1) and $(asked 2) times"; run "ok,start,down,$N,back"; [ "$(asked 1)" = 2 ] || fail "not asked again after Read again"; finish; }
 t_prenobase() { begin prenobase; choices numb-folder-0001; run "ok,wait=5000,shot=none,back"; shown "Crash by number: SCUS-94900: no cover"; finish; }
 
 # ---------------------------------------------------------------- Covers
@@ -288,7 +293,7 @@ t_oldcopies() { stick oldcopies; mkdir -p "$T/usb/Apps/g-drive-cards/kept-cards/
 # names that do not fit: the one chosen slides, the others stand, all stand under a popup; back at the row it starts afresh
 t_long() { begin long; choices long-folder-0001
 	run "ok,shot=a,wait=2500,shot=b,wait=700,shot=c,down,shot=d,wait=2600,shot=e,up,shot=f,ok,3300!shot=g,300!shot=h,200!back,shot=i,1700!shot=j,ok,back,back"
-	band a b 176 226 other; band b c 176 226 other; band a c 228 640 same; band d e 176 226 same; band d e 228 278 other; band d e 280 640 same; band a f 176 226 same
+	band a b 176 226 other 832; band b c 176 226 other 832; band a c 228 640 same 832; band d e 176 226 same 832; band d e 228 278 other 832; band d e 280 640 same 832; band a f 176 226 same 832
 	band g h 236 290 other; band i j 180 270 same; finish; }
 t_long2() { stick long2; choices long-folder-0001; sed -i "s#pics-folder-0001#long-folder-0002#" $APP/settings.txt; sed -i 's/^games=.*/games=https:\/\/drive.google.com\/drive\/folders\/long-folder-0001\tGames with names that do not fit anywhere at all, not even in Settings/' $APP/settings.txt
 	sed -i 's/^Title=.*/Title=Crash Bandicoot and the very long title that somebody gave it in the Game Manager of AutoBleem, to see what comes of it (USA)/' $G/Crash/Game.ini
@@ -335,9 +340,9 @@ u_cards() { S=units; usb; games; rm -rf $G/Zero/Game.ini; game Zero "Zero Divide
 
 # ---------------------------------------------------------------- everything they need, made once in a container
 F="-fsanitize=address,undefined -g"
-sed 's/\r$//' $SRC/fake_fetch.py > /tmp/fetch; chmod +x /tmp/fetch; cp /work/out/gdrive-host /tmp/gdrive
+sed 's/\r$//' $SRC/fake_fetch.py > /tmp/fetch; chmod +x /tmp/fetch; rm -f /tmp/gdrive; cp /work/out/gdrive-host /tmp/gdrive || exit 1
 # ARM=1: the console's own program with the libraries of the build image, where the machine can run it (binfmt)
-[ -z "$ARM" ] || { L=/opt/psc/sysroot; printf "#!/bin/sh\nexec $L/lib/ld-linux-armhf.so.3 --library-path /opt/psc/sdl2/lib:$L/lib/arm-linux-gnueabihf:$L/usr/arm-linux-gnueabihf/lib:$L/usr/lib/arm-linux-gnueabihf /work/out/gdrive \"\$@\"\n" > /tmp/gdrive; chmod +x /tmp/gdrive; OUT=/work/out/test-arm; }
+[ -z "$ARM" ] || { L=/opt/psc/sysroot; rm -f /tmp/gdrive; printf "#!/bin/sh\nexec $L/lib/ld-linux-armhf.so.3 --library-path /opt/psc/sdl2/lib:$L/lib/arm-linux-gnueabihf:$L/usr/arm-linux-gnueabihf/lib:$L/usr/lib/arm-linux-gnueabihf /work/out/gdrive \"\$@\"\n" > /tmp/gdrive; chmod +x /tmp/gdrive; OUT=/work/out/test-arm; }
 if [ ! -e /tmp/ready ]; then
 	mkdir -p $P /tmp/stub/ableem/engine; cp /ab2res/memcard/card1.mcd /tmp/
 	( gcc $SRC/make_pictures.c -o /tmp/make_pictures $(sdl2-config --cflags --libs) -lSDL2_image && /tmp/make_pictures $P && python3 $SRC/make_bases.py $P /tmp/bases ) &

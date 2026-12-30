@@ -736,6 +736,7 @@ void screen_games(void)
 			marked[row_game[choice]] = !marked[row_game[choice]];
 		} else {
 			sel = download_games(row_game[choice]);	/* (with games marked, those) */
+			preview_forget();
 		}
 		ls_keep_top = 1;
 	}

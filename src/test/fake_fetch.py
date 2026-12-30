@@ -82,6 +82,10 @@ def iso(serial):
     return bytes(d) + bytes(6 * 1048576 - len(d))
 NUMBERS = [("Crash by number", "SCUS94900"), ("Demo without a number", "none"), ("Final Fantasy VII (USA)", "SCES00867"), ("Refused", "quota"), ("Suffixed", "SLES12345"), ("Tekken 3 (USA)", "SCES01237")]
 pages["numb-folder-0001"] = page("Numbers", [d(f"numb-game-{n:06}", x) for n, (x, _) in enumerate(NUMBERS)] + [f("fast-chd-tekken-e", "Tekken 3 (Europe).chd"), f("fast-chd-tekken", "Tekken 3.chd"), f("fast-chd-zero", "Zero Divide (Japan).zip")])
+# Google refuses the first two; the name tells the cover of the first
+pages["numb-folder-0002"] = page("Refused", [d("numb-game-refu01", "Final Fantasy VII (USA)"), d("numb-game-refu02", "Mystery Mod"), d("numb-game-000000", NUMBERS[0][0])])
+pages["numb-game-refu01"] = page("Final Fantasy VII (USA)", [f("iso-quota-71", "FF.bin"), f("fast-cue-71", "FF.cue")])
+pages["numb-game-refu02"] = page("Mystery Mod", [f("iso-quota-72", "M.bin"), f("fast-cue-72", "M.cue")])
 for n, (x, serial) in enumerate(NUMBERS): pages[f"numb-game-{n:06}"] = page(x, [f(f"fast-cue-{n:06}", x + ".cue"), f(f"iso-{serial}-{n}2", x + " (Track 2).bin"), f(f"iso-{serial}-{n}1", x + " (Track 1).bin")])
 for n, x in ((1, "Rayman"), (2, "Zero Divide")): pages[f"more-game-000{n}"] = page(x, [f(f"fast-more{n}-cue-00", "more.cue"), f(f"fast-more{n}-bin-00", "more.bin")])
 i = re.search(r"[?&]id=([\w-]+)", url).group(1)
