@@ -80,9 +80,9 @@ def iso(serial):
     put(16, b"\1CD001\1\0" + b"PLAYSTATION".ljust(32) + b"GAME".ljust(32) + bytes(84) + entry(b"\0", 22, 2))
     put(22, entry(b"\0", 22, 2) + entry(b"\1", 22, 2) + entry(b"SYSTEM.CNF;1", 24) + (entry(f"{serial[:4]}_{serial[4:7]}.{serial[7:]};1".encode(), 25) if serial != "none" else b""))
     return bytes(d) + bytes(6 * 1048576 - len(d))
-NUMBERS = [("Crash by number", "SCUS94900"), ("Demo without a number", "none"), ("Final Fantasy VII (USA)", "SCES00867"), ("Refused", "quota"), ("Suffixed", "SLES12345"), ("Tekken 3 (USA)", "SCES01237")]
+NUMBERS = [("Crash by number", "SCUS94900"), ("Demo without a number", "none"), ("Final Fantasy VII (USA)", "SCES00867"), ("Refused", "quota"), ("Suffixed Mod", "SLES12345"), ("Tekken 3 (USA)", "SCES01237")]
 pages["numb-folder-0001"] = page("Numbers", [d(f"numb-game-{n:06}", x) for n, (x, _) in enumerate(NUMBERS)] + [f("fast-chd-tekken-e", "Tekken 3 (Europe).chd"), f("fast-chd-tekken", "Tekken 3.chd"), f("fast-chd-zero", "Zero Divide (Japan).zip")])
-# Google refuses the first two; the name tells the cover of the first
+# Google refuses the first two; the first has a name that tells its cover
 pages["numb-folder-0002"] = page("Refused", [d("numb-game-refu01", "Final Fantasy VII (USA)"), d("numb-game-refu02", "Mystery Mod"), d("numb-game-000000", NUMBERS[0][0])])
 pages["numb-game-refu01"] = page("Final Fantasy VII (USA)", [f("iso-quota-71", "FF.bin"), f("fast-cue-71", "FF.cue")])
 pages["numb-game-refu02"] = page("Mystery Mod", [f("iso-quota-72", "M.bin"), f("fast-cue-72", "M.cue")])

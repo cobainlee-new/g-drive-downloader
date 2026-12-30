@@ -120,16 +120,9 @@ static int on_the_stick(int game, const char *folder)
 	return read_number(game, file, 0);
 }
 
-/* no number to be had: the cover by the name, if there can be no doubt, else why */
 static void fail(const char *why)
 {
-	const int cover = coversdb_by_name(dgame_title(now.row));
-
 	logmsg("%s: no disc number: %s", dgame_title(now.row), why);
-	if (cover >= 0) {
-		show_cover(cover, "by its name");
-		return;
-	}
 	now.state = P_FAILED;
 	snprintf(now.why, sizeof(now.why), "%s", why);
 }
@@ -138,7 +131,7 @@ static void look(int row, Uint32 waited)
 {
 	char path[1200], folder[720], part[300], url[700];
 	const char *serial;
-	int disc;
+	int disc, cover;
 
 	if (row < 0) {
 		const char *gaadata = getenv("AB_GAADATA");	/* (a test's) */
@@ -156,16 +149,21 @@ static void look(int row, Uint32 waited)
 		return;
 	}
 	disc = dgame_disc_file(row);
-	if (disc < 0) {
-		show_cover(coversdb_by_name(dgame_title(row)), "by its name");
+	if (disc >= 0) {
+		serial = serial_of(dgame_file_id(row, disc));
+		if (serial) {
+			show_serial(serial);
+			return;
+		}
+		if (on_the_stick(row, folder))
+			return;
+	}
+	cover = coversdb_by_name(dgame_title(row));
+	if (cover >= 0 || disc < 0) {
+		show_cover(cover, "by its name");
 		return;
 	}
-	serial = serial_of(dgame_file_id(row, disc));
-	if (serial) {
-		show_serial(serial);
-		return;
-	}
-	if (on_the_stick(row, folder) || !now.fetch)
+	if (!now.fetch)
 		return;
 	if (serial_refused(dgame_file_id(row, disc))) {
 		fail(Refused);
@@ -259,6 +257,7 @@ void preview_open(void)
 
 	pictures_open(SHAPE_COVER, NULL);
 	base_covers(0);
+	coversdb_by_name("");		/* gets the names ready while the message is there, not under the cursor */
 	if (!known) {
 		known = 1;
 		snprintf(file, sizeof(file), "%s/disc-numbers.txt", app_dir);

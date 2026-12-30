@@ -38,11 +38,11 @@ GAMES
 - Several discs: all in one folder, or in folders that differ only in
   "(Disc 1)", "(Disc 2)".
 - Beside the list is the cover the game will have in AutoBleem, before you
-  download it. It is found by the number of the disc, for which the beginning of
-  the .bin or .img is read. A .chd, .pbp or an archive does not show its number:
-  there, and when Google refuses the file, the name must be the same as in
-  AutoBleem's database. In doubt it says "No cover". A game you have already
-  shows the cover it has.
+  download it. It is found by the name, if that is the same as in AutoBleem's
+  database and only one cover fits: "(USA)", "(Europe)" or "(Japan)" in the name
+  helps. Else by the number of the disc, for which the beginning of the .bin or
+  .img is read; a .chd, .pbp or an archive does not show it. In doubt it says
+  "No cover". A game you have already shows the cover it has.
 - A download that was stopped or cut off goes on from there: pick the game
   again.
 - AutoBleem finds the new games when you leave the App.

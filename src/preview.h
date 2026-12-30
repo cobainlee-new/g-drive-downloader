@@ -2,9 +2,10 @@
  * preview.h - the panel beside the games of Google Drive: the cover a game will have. (C) Cobain Lee. License: GPL-3.0-or-later.
  *
  * One that AutoBleem has scanned, and the console's own: the cover it has. Any other: the one AutoBleem's scan will take from
- * its databases - by the number of the disc, for which the beginning of the .bin or .img is fetched, once for each game. A
- * .chd or an archive does not show its number, and Google at times refuses a file for hours: then the name must be all but the
- * same. In doubt: "No cover", or why the number could not be read.
+ * its databases. By the number of the disc, if that is known or on the stick already, as the scan does; else by the name, which
+ * must be all but the same and fit one cover only; else by the number again, for which the beginning of the .bin or .img is
+ * fetched, once for each game. (Google at times refuses files for hours, so it is asked last; a .chd or an archive does not
+ * show its number.) In doubt: "No cover", or why the number could not be read.
  */
 #ifndef PREVIEW_H
 #define PREVIEW_H
